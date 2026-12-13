@@ -1,28 +1,18 @@
 import { CloudSun, Loader2, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
 import type { Trip, TripPlace } from '../../db/types';
 import { date } from '../../lib/format';
 import { Button, Card } from '../../ui';
-import { KITE_KN, tripWeather, weatherInfo, type WeatherResult } from './weather';
+import { KITE_KN, weatherInfo } from './weather';
+import { useWeather } from './useWeather';
 
 const t = (n: number) => `${Math.round(n)}°`;
-const cache = new Map<string, WeatherResult>();
 
-/** Počasí v destinaci v době cesty – načte se až na vyžádání. */
+/** Počasí v destinaci v době cesty – načte se samo, když je internet (s mezipamětí). */
 export function WeatherCard({ trip, place }: { trip: Pick<Trip, 'startDate' | 'endDate' | 'kind'>; place: TripPlace }) {
-  const key = `${place.lat},${place.lon},${trip.startDate},${trip.endDate}`;
-  const [data, setData] = useState<WeatherResult | null>(() => cache.get(key) ?? null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { data, loading, error, load: reload } = useWeather(place, trip.startDate, trip.endDate, true);
+  const load = () => reload(!!data);
   const winter = trip.kind === 'ski' || trip.kind === 'xc';
   const kite = trip.kind === 'kite';
-
-  const load = async () => {
-    setLoading(true); setError('');
-    try { const r = await tripWeather(place, trip.startDate, trip.endDate); cache.set(key, r); setData(r); }
-    catch (e) { setError(e instanceof Error && e.name !== 'TypeError' ? e.message : 'Počasí se nepodařilo načíst. Jste připojeni k internetu?'); }
-    finally { setLoading(false); }
-  };
 
   return (
     <Card>
@@ -74,5 +64,53 @@ export function WeatherCard({ trip, place }: { trip: Pick<Trip, 'startDate' | 'e
         </>
       )}
     </Card>
+  );
+}
+
+/** Kompaktní náhled počasí do seznamu cest. */
+export function WeatherStrip({ trip }: { trip: Pick<Trip, 'startDate' | 'endDate' | 'kind' | 'place'> }) {
+  const { data, loading, error } = useWeather(trip.place, trip.startDate, trip.endDate, true);
+  if (!trip.place) return null;
+  const winter = trip.kind === 'ski' || trip.kind === 'xc';
+  const kite = trip.kind === 'kite';
+  if (!data) {
+    return (
+      <p className="flex items-center gap-1.5 text-[13px] text-tertiary">
+        {loading ? <><Loader2 size={13} className="animate-spin" />Načítám počasí…</> : error ? 'Počasí teď není k dispozici' : <><CloudSun size={14} />Počasí se načte s internetem</>}
+      </p>
+    );
+  }
+  if (data.type === 'forecast') {
+    return (
+      <div>
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" aria-label="Předpověď počasí">
+          {data.days.map((d) => {
+            const w = weatherInfo(d.code);
+            return (
+              <div key={d.date} className="min-w-[54px] rounded-[10px] bg-fill-2 px-1.5 py-1.5 text-center" title={w.label}>
+                <p className="text-[11px] text-secondary">{date(d.date, { weekday: 'short', day: 'numeric' })}</p>
+                <p className="text-[18px] leading-tight" aria-label={w.label}>{w.icon}</p>
+                <p className="tabular text-[12px]"><span className="font-semibold">{t(d.tmax)}</span> <span className="text-secondary">{t(d.tmin)}</span></p>
+                {kite && <p className={'text-[10px] font-semibold ' + (d.wind >= KITE_KN ? 'text-success' : 'text-tertiary')}>{Math.round(d.wind)} kn</p>}
+                {winter && d.snow > 0 && <p className="text-[10px] text-accent">{d.snow.toFixed(0)} cm</p>}
+              </div>
+            );
+          })}
+        </div>
+        {data.partial && <p className="mt-1 text-[11px] text-tertiary">Předpověď zatím jen na začátek cesty</p>}
+      </div>
+    );
+  }
+  const c = data.climate;
+  return (
+    <div className="rounded-[10px] bg-fill-2 px-3 py-2">
+      <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px]">
+        <span>🌡️ <span className="tabular font-semibold">{t(c.tmax)}</span> <span className="tabular text-secondary">/ {t(c.tmin)}</span></span>
+        <span>🌧️ <span className="tabular">{Math.round(c.rainyShare * 100)} %</span> <span className="text-secondary">dní se srážkami</span></span>
+        {winter && <span>❄️ <span className="tabular">{Math.round(c.snowPerDay * 7)} cm</span> <span className="text-secondary">sněhu za týden</span></span>}
+        {kite && <span>💨 <span className="tabular">{Math.round(c.windyShare * 100)} %</span> <span className="text-secondary">dní s větrem ≥ {KITE_KN} kn</span></span>}
+      </p>
+      <p className="mt-0.5 text-[11px] text-tertiary">Obvyklé počasí (průměr {c.years} let) – předpověď 16 dní před odjezdem</p>
+    </div>
   );
 }

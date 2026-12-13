@@ -12,11 +12,12 @@ import { FilterSelect, ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
 import { navItem } from '../../layout/nav';
 import { TripForm } from './TripForm';
+import { WeatherStrip } from './WeatherCard';
 import { flag, HOME_KEY } from './geo';
 import { KIND_LABEL } from './prep';
 import { tripCost, tripDays, tripPhase, type TripPhase } from './shared';
 
-export function TripCard({ t, onClick }: { t: Trip; onClick: () => void }) {
+export function TripCard({ t, onClick, weather }: { t: Trip; onClick: () => void; weather?: boolean }) {
   const members = useMemberMap();
   const phase = tripPhase(t);
   const until = daysUntil(t.startDate) ?? 0;
@@ -32,10 +33,11 @@ export function TripCard({ t, onClick }: { t: Trip; onClick: () => void }) {
         {phase === 'upcoming' && <Badge color="#007aff">za {until} d</Badge>}
       </div>
       <p className="flex items-center gap-1.5 text-[14px]"><Calendar size={14} className="text-secondary" />{date(t.startDate)} – {date(t.endDate)} <span className="text-secondary">· {tripDays(t)} d</span></p>
-      <div className="mt-3 flex items-center justify-between">
+      {(t.memberIds.length > 0 || cost > 0 || !!t.budget) && <div className="mt-3 flex items-center justify-between">
         <MemberStack members={t.memberIds.map((id) => members.get(id))} size={24} />
         <span className="tabular text-[14px] text-secondary">{cost > 0 ? money(cost) : ''}{t.budget ? ` / ${money(t.budget)}` : ''}</span>
-      </div>
+      </div>}
+      {weather && t.place && <div className="mt-3 border-t border-separator pt-3"><WeatherStrip trip={t} /></div>}
     </Card>
   );
 }
@@ -81,9 +83,15 @@ export default function TravelPage() {
       ) : groups.map((g) => (
         <section key={g.phase} className="mb-6">
           <SectionTitle>{PHASE_TITLE[g.phase]}</SectionTitle>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {g.items.map((t) => <TripCard key={t.id} t={t} onClick={() => nav(`/cestovani/${t.id}`)} />)}
-          </div>
+          {g.phase === 'past' ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {g.items.map((t) => <TripCard key={t.id} t={t} onClick={() => nav(`/cestovani/${t.id}`)} />)}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {g.items.map((t) => <TripCard key={t.id} t={t} weather onClick={() => nav(`/cestovani/${t.id}`)} />)}
+            </div>
+          )}
         </section>
       ))}
       {adding && <TripForm initial={{}} onClose={() => setAdding(false)} onSaved={(id) => nav(`/cestovani/${id}`)} />}

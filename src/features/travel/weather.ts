@@ -75,3 +75,35 @@ export function weatherInfo(code?: number): { label: string; icon: string } {
   if (code <= 86) return { label: 'Sněhové přeháňky', icon: '🌨️' };
   return { label: 'Bouřky', icon: '⛈️' };
 }
+
+/* ---------- mezipaměť a hook ---------- */
+
+const memo = new Map<string, WeatherResult>();
+const LS = 'rodina:weather:';
+/** Předpověď platí 3 hodiny, obvyklé počasí týden. */
+const ttl = (r: WeatherResult) => (r.type === 'forecast' ? 3 : 24 * 7) * 3600_000;
+const weatherKey = (p: TripPlace, start: string, end: string) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)},${start},${end}`;
+
+export function cachedWeather(p: TripPlace, start: string, end: string): WeatherResult | null {
+  const k = weatherKey(p, start, end);
+  const m = memo.get(k);
+  if (m) return m;
+  try {
+    const raw = localStorage.getItem(LS + k);
+    if (raw) {
+      const { at, r } = JSON.parse(raw) as { at: number; r: WeatherResult };
+      if (Date.now() - at < ttl(r)) { memo.set(k, r); return r; }
+      localStorage.removeItem(LS + k);
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+export async function loadWeather(p: TripPlace, start: string, end: string, force = false): Promise<WeatherResult> {
+  if (!force) { const c = cachedWeather(p, start, end); if (c) return c; }
+  const r = await tripWeather(p, start, end);
+  const k = weatherKey(p, start, end);
+  memo.set(k, r);
+  try { localStorage.setItem(LS + k, JSON.stringify({ at: Date.now(), r })); } catch { /* plné úložiště – nevadí */ }
+  return r;
+}
