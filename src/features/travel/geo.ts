@@ -37,28 +37,39 @@ const RAW: P[] = [
   // lyže
   ['Špindlerův Mlýn', 'CZ', 50.726, 15.609, ['ski']], ['Pec pod Sněžkou', 'CZ', 50.692, 15.733, ['ski']], ['Harrachov', 'CZ', 50.772, 15.431, ['ski', 'xc']],
   ['Klínovec', 'CZ', 50.396, 12.968, ['ski']], ['Jasná – Chopok', 'SK', 48.958, 19.584, ['ski']], ['Hochficht', 'AT', 48.737, 13.938, ['ski']],
-  ['Schladming', 'AT', 47.394, 13.687, ['ski']], ['Saalbach Hinterglemm', 'AT', 47.391, 12.637, ['ski']], ['Zell am See – Kaprun', 'AT', 47.324, 12.797, ['ski', 'summer']],
+  ['Schladming', 'AT', 47.394, 13.687, ['ski']], ['Saalbach Hinterglemm', 'AT', 47.391, 12.637, ['ski', 'bike']], ['Zell am See – Kaprun', 'AT', 47.324, 12.797, ['ski', 'summer']],
   ['Obertauern', 'AT', 47.250, 13.559, ['ski']], ['Bad Kleinkirchheim', 'AT', 46.814, 13.797, ['ski']], ['Nassfeld', 'AT', 46.560, 13.280, ['ski']],
   ['Kitzbühel', 'AT', 47.446, 12.392, ['ski']], ['Ischgl', 'AT', 47.012, 10.292, ['ski']], ['Sölden', 'AT', 46.965, 11.008, ['ski']],
   ['St. Anton am Arlberg', 'AT', 47.128, 10.264, ['ski']], ['Mayrhofen', 'AT', 47.167, 11.865, ['ski']], ['Hintertux', 'AT', 47.109, 11.681, ['ski']],
   ['Stuhleck', 'AT', 47.580, 15.750, ['ski']], ['Lachtal', 'AT', 47.250, 14.383, ['ski']], ['Kreischberg', 'AT', 47.090, 14.110, ['ski']],
-  ['Livigno', 'IT', 46.538, 10.135, ['ski', 'xc']], ['Val di Fiemme – Cavalese', 'IT', 46.291, 11.459, ['ski']], ['Madonna di Campiglio', 'IT', 46.229, 10.826, ['ski']],
+  ['Livigno', 'IT', 46.538, 10.135, ['ski', 'xc', 'bike']], ['Val di Fiemme – Cavalese', 'IT', 46.291, 11.459, ['ski']], ['Madonna di Campiglio', 'IT', 46.229, 10.826, ['ski']],
   ['Kronplatz – Brunico', 'IT', 46.796, 11.936, ['ski']], ['Val Gardena – Selva', 'IT', 46.556, 11.758, ['ski']], ['Val di Sole – Folgarida', 'IT', 46.300, 10.870, ['ski']],
   ['Bormio', 'IT', 46.467, 10.371, ['ski']], ['Zermatt', 'CH', 46.020, 7.749, ['ski']], ['Davos', 'CH', 46.802, 9.836, ['ski']], ['Val Thorens', 'FR', 45.298, 6.580, ['ski']],
   // běžky
   ['Bedřichov – Jizerská magistrála', 'CZ', 50.791, 15.141, ['xc']], ['Kvilda – Šumava', 'CZ', 49.019, 13.580, ['xc']], ['Nové Město na Moravě', 'CZ', 49.561, 16.074, ['xc']],
-  ['Deštné v Orlických horách', 'CZ', 50.307, 16.352, ['xc', 'ski']], ['Lipno nad Vltavou', 'CZ', 48.638, 14.222, ['xc', 'ski', 'summer']], ['Štrbské Pleso', 'SK', 49.120, 20.063, ['xc', 'ski']],
+  ['Deštné v Orlických horách', 'CZ', 50.307, 16.352, ['xc', 'ski']], ['Lipno nad Vltavou', 'CZ', 48.638, 14.222, ['xc', 'ski', 'summer', 'kite', 'bike']], ['Štrbské Pleso', 'SK', 49.120, 20.063, ['xc', 'ski']],
   ['Ramsau am Dachstein', 'AT', 47.421, 13.656, ['xc']], ['Seefeld in Tirol', 'AT', 47.330, 11.188, ['xc']], ['Lago di Tesero', 'IT', 46.290, 11.510, ['xc']],
   ['Pontresina – Engadin', 'CH', 46.494, 9.901, ['xc']], ['Dobbiaco – Toblach', 'IT', 46.733, 12.221, ['xc']],
+  // kolo
+  ['Mikulov – Pálava', 'CZ', 48.806, 16.638, ['bike']], ['Lednice', 'CZ', 48.799, 16.803, ['bike']], ['Třeboň', 'CZ', 49.004, 14.770, ['bike']],
+  ['Rychlebské stezky', 'CZ', 50.293, 17.135, ['bike']], ['Singltrek pod Smrkem', 'CZ', 50.889, 15.257, ['bike']], ['Bikepark Špičák', 'CZ', 49.168, 13.226, ['bike']],
+  ['Pasov – Dunajská cyklostezka', 'DE', 48.575, 13.461, ['bike']], ['Wachau – Melk', 'AT', 48.227, 15.333, ['bike']], ['Leogang', 'AT', 47.437, 12.762, ['bike']],
+  ['Val Venosta – Malles', 'IT', 46.687, 10.548, ['bike']], ['Girona', 'ES', 41.979, 2.821, ['bike']],
+  // kitesurfing
+  ['Tarifa', 'ES', 36.013, -5.604, ['kite']], ['Fuerteventura – Sotavento', 'ES', 28.130, -14.230, ['kite']], ['Podersdorf am See', 'AT', 47.855, 16.840, ['kite']],
+  ['Campione del Garda', 'IT', 45.755, 10.749, ['kite']], ['Silvaplana', 'CH', 46.459, 9.795, ['kite']], ['Fehmarn', 'DE', 54.446, 11.165, ['kite']],
+  ['Rømø', 'DK', 55.144, 8.490, ['kite']], ['Chałupy – Hel', 'PL', 54.761, 18.521, ['kite']], ['Prasonisi – Rhodos', 'GR', 35.881, 27.763, ['kite']],
+  ['Marmari – Kos', 'GR', 36.900, 27.180, ['kite']], ['El Gouna', 'EG', 27.395, 33.678, ['kite']], ['Viganj – Pelješac', 'HR', 42.983, 17.110, ['kite']],
+  ['Nin', 'HR', 44.242, 15.181, ['kite']],
   // léto
   ['Makarska', 'HR', 43.297, 17.017, ['summer']], ['Baška Voda', 'HR', 43.357, 16.950, ['summer']], ['Split', 'HR', 43.508, 16.440, ['summer']],
   ['Vodice', 'HR', 43.760, 15.778, ['summer']], ['Zadar', 'HR', 44.119, 15.232, ['summer']], ['Poreč', 'HR', 45.227, 13.595, ['summer']],
   ['Pula', 'HR', 44.866, 13.850, ['summer']], ['Krk', 'HR', 45.026, 14.575, ['summer']], ['Dubrovnik', 'HR', 42.650, 18.094, ['summer']],
   ['Lignano Sabbiadoro', 'IT', 45.676, 13.123, ['summer']], ['Bibione', 'IT', 45.636, 13.053, ['summer']], ['Caorle', 'IT', 45.600, 12.887, ['summer']],
-  ['Jesolo', 'IT', 45.508, 12.645, ['summer']], ['Rimini', 'IT', 44.060, 12.566, ['summer']], ['Riva del Garda', 'IT', 45.886, 10.842, ['summer']],
+  ['Jesolo', 'IT', 45.508, 12.645, ['summer']], ['Rimini', 'IT', 44.060, 12.566, ['summer']], ['Riva del Garda', 'IT', 45.886, 10.842, ['summer', 'bike']],
   ['Piran', 'SI', 45.528, 13.568, ['summer']], ['Budva', 'ME', 42.287, 18.840, ['summer']], ['Chania – Kréta', 'GR', 35.514, 24.018, ['summer']],
   ['Rhodos', 'GR', 36.434, 28.217, ['summer']], ['Korfu', 'GR', 39.624, 19.922, ['summer']], ['Zakynthos', 'GR', 37.787, 20.900, ['summer']],
-  ['Thassos', 'GR', 40.778, 24.709, ['summer']], ['Palma de Mallorca', 'ES', 39.570, 2.650, ['summer']], ['Tenerife – Costa Adeje', 'ES', 28.093, -16.727, ['summer']],
+  ['Thassos', 'GR', 40.778, 24.709, ['summer']], ['Palma de Mallorca', 'ES', 39.570, 2.650, ['summer', 'bike']], ['Tenerife – Costa Adeje', 'ES', 28.093, -16.727, ['summer']],
   ['Lloret de Mar', 'ES', 41.700, 2.845, ['summer']], ['Albufeira – Algarve', 'PT', 37.089, -8.250, ['summer']], ['Slunečné pobřeží', 'BG', 42.695, 27.710, ['summer']],
   ['Antalya', 'TR', 36.897, 30.713, ['summer']], ['Hurghada', 'EG', 27.258, 33.812, ['summer']], ['Sousse', 'TN', 35.826, 10.637, ['summer']],
   ['Larnaka', 'CY', 34.917, 33.630, ['summer']], ['Sarandë', 'AL', 39.875, 20.005, ['summer']],
@@ -102,7 +113,7 @@ export function appleMapsUrl(p: TripPlace) {
   return `https://maps.apple.com/?q=${encodeURIComponent(p.name)}&ll=${p.lat},${p.lon}&z=11`;
 }
 export function appleDirectionsUrl(from: TripPlace | undefined, to: TripPlace, mode: 'd' | 'w' | 'r' = 'd') {
-  const s = from ? `&saddr=${from.lat},${from.lon}` : '';
+  const s = from ? `&saddr=${from.address ? encodeURIComponent(from.address) : `${from.lat},${from.lon}`}` : '';
   return `https://maps.apple.com/?daddr=${to.lat},${to.lon}${s}&dirflg=${mode}`;
 }
 
@@ -216,4 +227,23 @@ export async function routeByCar(from: TripPlace, to: TripPlace, opts: { timeout
     const km = Math.round(haversine([from.lat, from.lon], [to.lat, to.lon]) * ROAD_FACTOR);
     return { km, hours: km / 85, source: 'estimate', line, countries };
   }
+}
+
+// ---------- Domov ----------
+export const HOME_KEY = 'travel.home';
+
+/**
+ * Poloha adresy (OpenStreetMap Nominatim). Volá se jen ručně z Nastavení;
+ * když se přesná adresa nenajde, zkusí se ulice bez čísla a nakonec obec.
+ */
+export async function geocodeAddress(address: string, signal?: AbortSignal): Promise<TripPlace | null> {
+  const a = address.trim();
+  const tries = [a, a.replace(/\s+\d+[a-z]?(\/\d+[a-z]?)?\s*,/i, ','), a.replace(/\s+\d+\s*$/, '').split(',').pop()!.replace(/\s+\d+$/, '').trim()];
+  for (const q of [...new Set(tries)].filter(Boolean)) {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=cs&countrycodes=cz,sk,at,de,pl&q=${encodeURIComponent(q)}`, { signal });
+    if (!r.ok) continue;
+    const j = (await r.json()) as { lat: string; lon: string }[];
+    if (j[0]) return { name: 'Domov', address: a, country: 'Česko', countryCode: 'CZ', lat: Number(j[0].lat), lon: Number(j[0].lon) };
+  }
+  return null;
 }

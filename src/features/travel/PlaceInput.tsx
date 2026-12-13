@@ -2,12 +2,14 @@ import { clsx } from 'clsx';
 import { Loader2, MapPin, Star } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { TripKind, TripPlace } from '../../db/types';
-import { flag, placeLabel, presetSuggestions, searchPlaces, type Suggestion } from './geo';
+import { flag, fold, placeLabel, presetSuggestions, searchPlaces, type Suggestion } from './geo';
 
 /** Pole s našeptáváním míst: oblíbené destinace (offline) + vyhledávání online. */
-export function PlaceInput({ label, value, place, onChange, kind, placeholder, error, required }: {
+export function PlaceInput({ label, value, place, onChange, kind, placeholder, error, required, extra = [] }: {
   label: string; value: string; place?: TripPlace; kind?: TripKind; placeholder?: string; error?: string; required?: boolean;
   onChange: (text: string, place?: TripPlace) => void;
+  /** Návrhy navíc nahoře (např. domov). */
+  extra?: Suggestion[];
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -37,6 +39,7 @@ export function PlaceInput({ label, value, place, onChange, kind, placeholder, e
   const presets = presetSuggestions(q, kind, q ? 4 : 8);
   const seen = new Set(presets.map((p) => `${p.name}|${p.countryCode}`));
   const list: (Suggestion & { preset?: boolean })[] = [
+    ...extra.filter((e) => !q || fold(e.name + ' ' + (e.admin1 ?? '')).includes(fold(q))),
     ...presets.map((p) => ({ ...p, preset: true })),
     ...online.filter((o) => !seen.has(`${o.name}|${o.countryCode}`) && !presets.some((p) => Math.abs(p.lat - o.lat) < 0.05 && Math.abs(p.lon - o.lon) < 0.05)),
   ].slice(0, 10);

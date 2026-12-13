@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countriesAlong, presetSuggestions, PRESETS, straightLine, PRAGUE } from '../features/travel/geo';
+import { appleDirectionsUrl, countriesAlong, presetSuggestions, PRESETS, straightLine, PRAGUE } from '../features/travel/geo';
 import { cheapestVignette, computeTolls, mergeTolls, tollsTotal, VIGNETTES } from '../features/travel/tolls';
 import { buildChecklist, docKindOf, travelDocNeeds } from '../features/travel/prep';
 import { summarize } from '../features/travel/weather';
@@ -95,9 +95,25 @@ describe('příprava a doklady', () => {
   });
 });
 
+describe('kolo a kite', () => {
+  it('návrhy a příprava', () => {
+    expect(presetSuggestions('', 'kite').map((p) => p.name)).toContain('Tarifa');
+    expect(presetSuggestions('', 'bike').every((p) => p.kinds?.includes('bike'))).toBe(true);
+    const bike = buildChecklist({ kind: 'bike', transportMode: 'car', startDate: '2027-05-01' }, []).map((c) => c.key);
+    expect(bike).toEqual(expect.arrayContaining(['a-bike-service', 'a-bike-carry', 'p-bike-repair', 'a-insurance-bike']));
+    expect(bike).not.toContain('a-insurance');
+    const kite = buildChecklist({ kind: 'kite', transportMode: 'plane', place: place('Tarifa'), startDate: '2027-05-01' }, []).map((c) => c.key);
+    expect(kite).toEqual(expect.arrayContaining(['a-kite-wind', 'a-kite-plane', 'p-kite-harness', 'a-insurance-kite']));
+  });
+  it('navigace z domova podle adresy', () => {
+    const url = appleDirectionsUrl({ ...PRAGUE, name: 'Domov', address: 'Ulice 1, Praha' }, place('Tarifa'));
+    expect(url).toContain('saddr=Ulice%201%2C%20Praha');
+  });
+});
+
 describe('počasí', () => {
   it('průměr z let', () => {
-    const c = summarize({ time: ['2025-07-01', '2025-07-02', '2025-08-01'], temperature_2m_max: [30, 28, 10], temperature_2m_min: [20, 18, 0], precipitation_sum: [0, 4, 0], snowfall_sum: [0, 0, 0] }, [['2025-07-01', '2025-07-02']]);
-    expect(c).toMatchObject({ tmax: 29, tmin: 19, rainyShare: 0.5, days: 2 });
+    const c = summarize({ time: ['2025-07-01', '2025-07-02', '2025-08-01'], temperature_2m_max: [30, 28, 10], temperature_2m_min: [20, 18, 0], precipitation_sum: [0, 4, 0], snowfall_sum: [0, 0, 0], wind_speed_10m_max: [20, 8, 30] }, [['2025-07-01', '2025-07-02']]);
+    expect(c).toMatchObject({ tmax: 29, tmin: 19, rainyShare: 0.5, days: 2, wind: 14, windyShare: 0.5 });
   });
 });

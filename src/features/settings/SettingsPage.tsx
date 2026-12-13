@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Activity, Archive, ArchiveRestore, CalendarDays, ChevronLeft, Database, FolderTree, HardDrive, Info, Palette, Plus, SlidersHorizontal, Tag, Trash2, Type } from 'lucide-react';
+import { Activity, Archive, Home, ArchiveRestore, CalendarDays, ChevronLeft, Database, FolderTree, HardDrive, Info, Palette, Plus, SlidersHorizontal, Tag, Trash2, Type } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db, DB_NAME, SCHEMA_VERSION } from '../../db/db';
@@ -16,10 +16,11 @@ import { CategoryManager } from '../../components/CategoryManager';
 import { EventForm } from '../../components/EventForm';
 import { NAV } from '../../layout/nav';
 import { BackupSection } from './BackupSection';
+import { HomeSetting } from '../travel/HomeSetting';
 
 const SECTIONS: Record<string, string> = {
   zaloha: 'Záloha a obnovení', kategorie: 'Kategorie a složky', sekce: 'Názvy sekcí', pole: 'Vlastní pole', terminy: 'Termíny a události',
-  archiv: 'Archiv', aktivita: 'Historie aktivit', uloziste: 'Úložiště a integrita dat', vzhled: 'Vzhled', o: 'O aplikaci',
+  archiv: 'Archiv', domov: 'Domov a cestování', aktivita: 'Historie aktivit', uloziste: 'Úložiště a integrita dat', vzhled: 'Vzhled', o: 'O aplikaci',
 };
 
 export default function SettingsPage() {
@@ -39,6 +40,7 @@ export default function SettingsPage() {
         {section === 'aktivita' && <ActivitySection />}
         {section === 'uloziste' && <StorageSection />}
         {section === 'vzhled' && <AppearanceSection />}
+        {section === 'domov' && <HomeSetting />}
         {section === 'o' && <AboutSection />}
       </div>
     </>
@@ -52,7 +54,7 @@ function SettingsHome() {
       <PageHeader title="Nastavení" />
       <div className="mx-auto max-w-3xl">
         <Group title="Data">{S('zaloha', '#34c759', Database)}{S('uloziste', '#8e8e93', HardDrive)}{S('archiv', '#a2845e', Archive)}{S('aktivita', '#5856d6', Activity)}</Group>
-        <Group title="Přizpůsobení">{S('kategorie', '#ff9500', FolderTree)}{S('pole', '#30b0c7', SlidersHorizontal)}{S('sekce', '#007aff', Type)}{S('terminy', '#ff2d55', CalendarDays)}{S('vzhled', '#af52de', Palette)}</Group>
+        <Group title="Přizpůsobení">{S('kategorie', '#ff9500', FolderTree)}{S('pole', '#30b0c7', SlidersHorizontal)}{S('sekce', '#007aff', Type)}{S('terminy', '#ff2d55', CalendarDays)}{S('domov', '#34c759', Home)}{S('vzhled', '#af52de', Palette)}</Group>
         <Group>{S('o', '#8e8e93', Info)}</Group>
         <DangerZone />
       </div>

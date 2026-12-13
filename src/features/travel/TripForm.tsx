@@ -2,9 +2,10 @@ import type { Trip, TripKind, TripPlace, TripTransport } from '../../db/types';
 import { Field, FormGrid, FormSection, Input, MoneyInput, Segmented, TextArea } from '../../ui';
 import { CustomFieldInputs, MemberPicker } from '../../components/pickers';
 import { EditorSheet } from '../../components/records';
-import { useMembers } from '../../lib/hooks';
+import { useMembers, useSetting } from '../../lib/hooks';
+import { clsx } from 'clsx';
 import { useState, type ReactNode } from 'react';
-import { PRAGUE, placeLabel } from './geo';
+import { HOME_KEY, PRAGUE, placeLabel } from './geo';
 import { MapPreview } from './MapPreview';
 import { PlaceInput } from './PlaceInput';
 import { KIND_LABEL, TRANSPORT_LABEL } from './prep';
@@ -25,6 +26,7 @@ export function normalizeUrl(u?: string) {
 
 export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>; onClose: () => void; onSaved?: (id: string) => void }) {
   const members = useMembers(true);
+  const [home] = useSetting<TripPlace | null>(HOME_KEY, null);
   return (
     <EditorSheet<Trip> entity="trips" open onClose={onClose}
       onSaved={(id) => { void syncTrip(id); onSaved?.(id); }}
@@ -51,8 +53,7 @@ export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>
       {(v, set, err) => (
         <FormSection>
           <Labeled label="Typ cesty">
-            <Segmented className="w-full" value={v.kind ?? 'other'} onChange={(kind: TripKind) => set({ kind })}
-              options={[{ value: 'summer', label: '☀️ Léto' }, { value: 'ski', label: '⛷️ Lyže' }, { value: 'xc', label: '🎿 Běžky' }, { value: 'other', label: 'Jiná' }]} />
+            <KindPicker value={v.kind ?? 'other'} onChange={(kind) => set({ kind })} />
           </Labeled>
           <FormGrid>
             <Field label="Název cesty" error={err.title} required><Input value={v.title ?? ''} onChange={(e) => set({ title: e.target.value })} placeholder={v.kind === 'ski' ? 'např. Hory 2027' : 'např. Léto u moře 2027'} /></Field>
@@ -66,12 +67,13 @@ export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>
             <Field label="Návrat" error={err.endDate} required><Input type="date" value={v.endDate ?? ''} min={v.startDate} onChange={(e) => set({ endDate: e.target.value })} /></Field>
           </FormGrid>
           <Labeled label="Doprava">
-            <Segmented className="w-full" value={v.transportMode ?? 'other'} onChange={(transportMode: TripTransport) => set({ transportMode, ...(transportMode === 'car' && !v.origin ? { origin: lastOrigin() } : {}) })}
+            <Segmented className="w-full" value={v.transportMode ?? 'other'} onChange={(transportMode: TripTransport) => set({ transportMode, ...(transportMode === 'car' && !v.origin ? { origin: home ?? lastOrigin() } : {}) })}
               options={[{ value: 'car', label: '🚗 Autem' }, { value: 'plane', label: '✈️ Letecky' }, { value: 'other', label: 'Jinak' }]} />
           </Labeled>
           {v.transportMode === 'car' && (
             <div>
-              <OriginInput value={v.origin} onChange={(origin) => set({ origin })} />
+              <OriginInput value={v.origin} home={home} onChange={(origin) => set({ origin })} />
+              {!home && <p className="mt-1 px-1 text-[12px] text-tertiary">Tip: adresu domova nastavíte v Nastavení → Domov a cestování.</p>}
               <p className="mt-1 px-1 text-[12px] text-tertiary">Po uložení se spočítá trasa, průjezdné země a dálniční poplatky – započtou se do nákladů.</p>
             </div>
           )}
@@ -98,9 +100,29 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
   return <div role="group" aria-label={label}><span className="mb-1 block px-1 text-[13px] font-medium text-secondary">{label}</span>{children}</div>;
 }
 
-function OriginInput({ value, onChange }: { value?: TripPlace; onChange: (p?: TripPlace) => void }) {
-  const [text, setText] = useState(value ? placeLabel(value) : '');
-  return <PlaceInput label="Odkud" value={text} place={value} placeholder="Místo odjezdu" onChange={(t, p) => { setText(t); onChange(p); }} />;
+const originText = (p?: TripPlace) => (p ? (p.address ? `🏠 Domov – ${p.address}` : placeLabel(p)) : '');
+function OriginInput({ value, home, onChange }: { value?: TripPlace; home: TripPlace | null; onChange: (p?: TripPlace) => void }) {
+  const [text, setText] = useState(originText(value));
+  return <PlaceInput label="Odkud" value={text} place={value} placeholder="Místo odjezdu" extra={home ? [{ ...home, name: '🏠 Domov', admin1: home.address, country: undefined }] : []}
+    onChange={(t, p) => { const h = p && home && p.lat === home.lat && p.lon === home.lon ? home : p; setText(h ? originText(h) : t); onChange(h); }} />;
+}
+
+const KINDS: { value: TripKind; icon: string; label: string }[] = [
+  { value: 'summer', icon: '☀️', label: 'Léto' }, { value: 'ski', icon: '⛷️', label: 'Lyže' }, { value: 'xc', icon: '🎿', label: 'Běžky' },
+  { value: 'bike', icon: '🚴', label: 'Kolo' }, { value: 'kite', icon: '🪁', label: 'Kitesurfing' }, { value: 'other', icon: '🧳', label: 'Jiná' },
+];
+function KindPicker({ value, onChange }: { value: TripKind; onChange: (k: TripKind) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Typ cesty" className="grid grid-cols-3 gap-2">
+      {KINDS.map((k) => (
+        <button key={k.value} type="button" role="radio" aria-checked={value === k.value} onClick={() => onChange(k.value)}
+          className={clsx('flex flex-col items-center gap-0.5 rounded-[12px] px-2 py-2 text-[13px] font-medium transition',
+            value === k.value ? 'bg-accent text-white shadow-sm' : 'bg-fill text-label hover:bg-fill/70')}>
+          <span className="text-[20px] leading-none" aria-hidden>{k.icon}</span>{k.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export { KIND_LABEL };

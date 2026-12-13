@@ -16,7 +16,7 @@ import { TripForm } from './TripForm';
 import { BOOKING_TYPES, tripCost, tripDays, tripPhase } from './shared';
 import { countryName, flag } from './geo';
 import { MapPreview } from './MapPreview';
-import { KIND_LABEL, TRANSPORT_LABEL } from './prep';
+import { KIND_COLOR, KIND_LABEL, TRANSPORT_LABEL } from './prep';
 import { syncTrip, useTripSyncing } from './sync';
 import { PRICES_YEAR, tollsTotal } from './tolls';
 import { TravelDocs } from './TravelDocs';
@@ -120,7 +120,7 @@ export default function TripDetail() {
           <span className="flex items-center gap-1"><Calendar size={14} />{date(t.startDate)} – {date(t.endDate)} ({tripDays(t)} d)</span>
           {phase === 'current' && <Badge color="#34c759">Probíhá</Badge>}
           {phase === 'upcoming' && <Badge color="#007aff">Odjezd za {until} d</Badge>}
-          {t.kind && t.kind !== 'other' && <Badge color={t.kind === 'summer' ? '#ff9500' : '#5ac8fa'}>{KIND_LABEL[t.kind]}</Badge>}
+          {t.kind && t.kind !== 'other' && <Badge color={KIND_COLOR[t.kind]}>{KIND_LABEL[t.kind]}</Badge>}
           {t.archived ? <Badge>Archivováno</Badge> : null}
         </span>}
         back={<Button variant="plain" icon={<ChevronLeft size={20} />} onClick={back}>Cestování</Button>}
@@ -174,7 +174,7 @@ export default function TripDetail() {
           <div>
             <Group title="Základní informace">
               {t.kind && <KV label="Typ cesty">{KIND_LABEL[t.kind]}</KV>}
-              <KV label="Doprava">{t.transportMode && t.transportMode !== 'other' ? TRANSPORT_LABEL[t.transportMode] : t.transport || '—'}{isCar && t.origin ? ` · odjezd ${t.origin.name}` : ''}</KV>
+              <KV label="Doprava">{t.transportMode && t.transportMode !== 'other' ? TRANSPORT_LABEL[t.transportMode] : t.transport || '—'}{isCar && t.origin ? (t.origin.address ? ' z domova' : ` · odjezd ${t.origin.name}`) : ''}</KV>
               {isCar && (syncing ? <KV label="Trasa"><span className="flex items-center gap-1.5 text-secondary"><Loader2 size={14} className="animate-spin" />Počítám trasu…</span></KV>
                 : t.route ? <>
                   <KV label="Trasa">{t.route.source === 'estimate' ? 'cca ' : ''}{t.route.km.toLocaleString('cs-CZ')} km · {Math.floor(t.route.hours)} h {Math.round((t.route.hours % 1) * 60)} min</KV>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Trip, TripPlace } from '../../db/types';
 import { date } from '../../lib/format';
 import { Button, Card } from '../../ui';
-import { tripWeather, weatherInfo, type WeatherResult } from './weather';
+import { KITE_KN, tripWeather, weatherInfo, type WeatherResult } from './weather';
 
 const t = (n: number) => `${Math.round(n)}°`;
 const cache = new Map<string, WeatherResult>();
@@ -15,6 +15,7 @@ export function WeatherCard({ trip, place }: { trip: Pick<Trip, 'startDate' | 'e
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const winter = trip.kind === 'ski' || trip.kind === 'xc';
+  const kite = trip.kind === 'kite';
 
   const load = async () => {
     setLoading(true); setError('');
@@ -47,6 +48,7 @@ export function WeatherCard({ trip, place }: { trip: Pick<Trip, 'startDate' | 'e
                   <p className="my-1 text-[22px]" aria-label={w.label}>{w.icon}</p>
                   <p className="tabular text-[14px] font-semibold">{t(d.tmax)}</p>
                   <p className="tabular text-[12px] text-secondary">{t(d.tmin)}</p>
+                  {kite && <p className={'mt-0.5 text-[11px] font-semibold ' + (d.wind >= KITE_KN ? 'text-success' : 'text-tertiary')}>💨 {Math.round(d.wind)} kn</p>}
                   {(winter ? d.snow > 0 : d.precip >= 0.5) && <p className="mt-0.5 text-[11px] text-accent">{winter && d.snow > 0 ? `${d.snow.toFixed(0)} cm` : `${d.precip.toFixed(0)} mm`}</p>}
                 </div>
               );
@@ -62,6 +64,8 @@ export function WeatherCard({ trip, place }: { trip: Pick<Trip, 'startDate' | 'e
             <div><p className="text-[12px] text-secondary">Přes den</p><p className="tabular text-[20px] font-semibold">{t(data.climate.tmax)}</p></div>
             <div><p className="text-[12px] text-secondary">V noci</p><p className="tabular text-[20px] font-semibold">{t(data.climate.tmin)}</p></div>
             <div><p className="text-[12px] text-secondary">Dny se srážkami</p><p className="tabular text-[20px] font-semibold">{Math.round(data.climate.rainyShare * 100)} %</p></div>
+            {kite && <div><p className="text-[12px] text-secondary">Průměrný max. vítr</p><p className="tabular text-[20px] font-semibold">{Math.round(data.climate.wind)} kn</p></div>}
+            {kite && <div><p className="text-[12px] text-secondary">Dny s větrem ≥ {KITE_KN} kn</p><p className="tabular text-[20px] font-semibold">{Math.round(data.climate.windyShare * 100)} %</p></div>}
             {winter
               ? <div><p className="text-[12px] text-secondary">Nový sníh za týden</p><p className="tabular text-[20px] font-semibold">{Math.round(data.climate.snowPerDay * 7)} cm</p></div>
               : <div><p className="text-[12px] text-secondary">Srážky za den</p><p className="tabular text-[20px] font-semibold">{data.climate.precipPerDay.toFixed(1)} mm</p></div>}

@@ -5,21 +5,23 @@
  */
 import type { TripPlace } from '../../db/types';
 
-export type WeatherDay = { date: string; tmax: number; tmin: number; precip: number; snow: number; code?: number };
-export type Climate = { years: number; tmax: number; tmin: number; precipPerDay: number; rainyShare: number; snowPerDay: number; days: number };
+export type WeatherDay = { date: string; tmax: number; tmin: number; precip: number; snow: number; wind: number; code?: number };
+/** Vítr v uzlech (kn). `windyShare` = podíl dní s maximem větru aspoň 12 kn (vhodné pro kite). */
+export type Climate = { years: number; tmax: number; tmin: number; precipPerDay: number; rainyShare: number; snowPerDay: number; days: number; wind: number; windyShare: number };
 export type WeatherResult =
   | { type: 'forecast'; days: WeatherDay[]; partial: boolean }
   | { type: 'climate'; climate: Climate };
 
-const DAILY = 'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum';
+const DAILY = 'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max';
+export const KITE_KN = 12;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const addYears = (s: string, n: number) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() + n); return iso(d); };
 
-type Daily = { time: string[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[]; precipitation_sum: (number | null)[]; snowfall_sum: (number | null)[]; weather_code?: (number | null)[] };
+type Daily = { time: string[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[]; precipitation_sum: (number | null)[]; snowfall_sum: (number | null)[]; wind_speed_10m_max?: (number | null)[]; weather_code?: (number | null)[] };
 
 function base(p: TripPlace) {
-  return `latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}${p.elevation != null ? `&elevation=${Math.round(p.elevation)}` : ''}&timezone=auto`;
+  return `latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}${p.elevation != null ? `&elevation=${Math.round(p.elevation)}` : ''}&timezone=auto&wind_speed_unit=kn`;
 }
 
 export async function tripWeather(place: TripPlace, start: string, end: string, today = iso(new Date()), signal?: AbortSignal): Promise<WeatherResult> {
@@ -30,7 +32,7 @@ export async function tripWeather(place: TripPlace, start: string, end: string, 
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?${base(place)}&daily=weather_code,${DAILY}&start_date=${s}&end_date=${e}`, { signal });
     if (!r.ok) throw new Error('Předpověď počasí není dostupná.');
     const d = (await r.json()).daily as Daily;
-    return { type: 'forecast', partial: e < end, days: d.time.map((t, i) => ({ date: t, tmax: d.temperature_2m_max[i] ?? NaN, tmin: d.temperature_2m_min[i] ?? NaN, precip: d.precipitation_sum[i] ?? 0, snow: d.snowfall_sum[i] ?? 0, code: d.weather_code?.[i] ?? undefined })) };
+    return { type: 'forecast', partial: e < end, days: d.time.map((t, i) => ({ date: t, tmax: d.temperature_2m_max[i] ?? NaN, tmin: d.temperature_2m_min[i] ?? NaN, precip: d.precipitation_sum[i] ?? 0, snow: d.snowfall_sum[i] ?? 0, wind: d.wind_speed_10m_max?.[i] ?? 0, code: d.weather_code?.[i] ?? undefined })) };
   }
   // obvyklé počasí: stejné dny v posledních 5 letech (data archivu mají zpoždění několik dní)
   const windows: [string, string][] = [];
@@ -54,6 +56,8 @@ export function summarize(d: Daily, windows: [string, string][]): Climate {
     tmax: avg(d.temperature_2m_max), tmin: avg(d.temperature_2m_min),
     precipPerDay: avg(d.precipitation_sum), snowPerDay: avg(d.snowfall_sum),
     rainyShare: idx.filter((i) => (d.precipitation_sum[i] ?? 0) >= 1).length / (idx.length || 1),
+    wind: d.wind_speed_10m_max ? avg(d.wind_speed_10m_max) : 0,
+    windyShare: d.wind_speed_10m_max ? idx.filter((i) => (d.wind_speed_10m_max![i] ?? 0) >= KITE_KN).length / (idx.length || 1) : 0,
   };
 }
 

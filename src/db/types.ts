@@ -197,7 +197,7 @@ export interface TripContact {
   note?: string;
 }
 
-export type TripKind = 'summer' | 'ski' | 'xc' | 'other';
+export type TripKind = 'summer' | 'ski' | 'xc' | 'bike' | 'kite' | 'other';
 export type TripTransport = 'car' | 'plane' | 'other';
 
 /** Místo s polohou (destinace nebo místo odjezdu). */
@@ -206,6 +206,8 @@ export interface TripPlace {
   country?: string;
   countryCode?: string; // ISO 3166-1 alpha-2, velká písmena
   admin1?: string;
+  /** Přesná adresa (domov) – použije se pro navigaci v Apple Mapách. */
+  address?: string;
   lat: number;
   lon: number;
   elevation?: number;

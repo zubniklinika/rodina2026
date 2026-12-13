@@ -6,7 +6,8 @@ import type { DocumentRecord, Member, Trip, TripKind, TripTask, TripToll, TripTr
 import { uid } from '../../lib/id';
 import { EU, inIdZone } from './geo';
 
-export const KIND_LABEL: Record<TripKind, string> = { summer: 'Letní dovolená', ski: 'Zimní – lyže', xc: 'Zimní – běžky', other: 'Jiná cesta' };
+export const KIND_LABEL: Record<TripKind, string> = { summer: 'Letní dovolená', ski: 'Zimní – lyže', xc: 'Zimní – běžky', bike: 'Na kole', kite: 'Kitesurfing', other: 'Jiná cesta' };
+export const KIND_COLOR: Record<TripKind, string> = { summer: '#ff9500', ski: '#5ac8fa', xc: '#5ac8fa', bike: '#34c759', kite: '#30b0c7', other: '#8e8e93' };
 export const TRANSPORT_LABEL: Record<TripTransport, string> = { car: 'Autem', plane: 'Letecky', other: 'Jinak' };
 
 type Tpl = { key: string; text: string; group: 'arrange' | 'pack'; url?: string; when?: (c: Ctx) => boolean };
@@ -14,8 +15,10 @@ type Ctx = { kind: TripKind; mode?: TripTransport; kids: boolean; outsideEu: boo
 
 const T: Tpl[] = [
   // ---- zařídit ----
-  { key: 'a-insurance', group: 'arrange', text: 'Cestovní pojištění', when: (c) => c.kind !== 'ski' && c.kind !== 'xc' },
+  { key: 'a-insurance', group: 'arrange', text: 'Cestovní pojištění', when: (c) => !['ski', 'xc', 'bike', 'kite'].includes(c.kind) },
   { key: 'a-insurance-winter', group: 'arrange', text: 'Cestovní pojištění včetně zimních sportů', when: (c) => c.kind === 'ski' || c.kind === 'xc' },
+  { key: 'a-insurance-bike', group: 'arrange', text: 'Cestovní pojištění včetně cyklistiky / MTB', when: (c) => c.kind === 'bike' },
+  { key: 'a-insurance-kite', group: 'arrange', text: 'Cestovní pojištění včetně kitesurfingu (rizikové sporty)', when: (c) => c.kind === 'kite' },
   { key: 'a-docs', group: 'arrange', text: 'Zkontrolovat platnost dokladů všech, kdo jedou' },
   { key: 'a-ehic', group: 'arrange', text: 'Kartičky zdravotní pojišťovny (EHIC) pro všechny', when: (c) => !c.outsideEu },
   { key: 'a-entry', group: 'arrange', text: 'Ověřit vstupní podmínky a víza (MZV)', url: 'https://mzv.gov.cz/jnp/cz/cestujeme/index.html', when: (c) => c.outsideIdZone },
@@ -38,6 +41,16 @@ const T: Tpl[] = [
   { key: 'a-ski-rent', group: 'arrange', text: 'Půjčovna vybavení (pokud nevezeme vlastní)', when: (c) => c.kind === 'ski' },
   { key: 'a-xc-service', group: 'arrange', text: 'Servis a mazání běžek', when: (c) => c.kind === 'xc' },
   { key: 'a-xc-tracks', group: 'arrange', text: 'Ověřit stav stop a běžeckých tratí', when: (c) => c.kind === 'xc' },
+  { key: 'a-bike-service', group: 'arrange', text: 'Servis kol – brzdy, řazení, pláště, řetěz', when: (c) => c.kind === 'bike' },
+  { key: 'a-bike-carry', group: 'arrange', text: 'Nosič na kola, zámky na nosič', when: (c) => c.kind === 'bike' && c.mode === 'car' },
+  { key: 'a-bike-plane', group: 'arrange', text: 'Přeprava kol v letadle – přihlásit, box nebo obal', when: (c) => c.kind === 'bike' && c.mode === 'plane' },
+  { key: 'a-bike-routes', group: 'arrange', text: 'Naplánovat trasy a nahrát do navigace / hodinek', when: (c) => c.kind === 'bike' },
+  { key: 'a-bike-rent', group: 'arrange', text: 'Půjčovna kol / elektrokol (pokud nevezeme vlastní)', when: (c) => c.kind === 'bike' },
+  { key: 'a-kite-wind', group: 'arrange', text: 'Sledovat předpověď větru (Windy, Windguru)', url: 'https://www.windy.com', when: (c) => c.kind === 'kite' },
+  { key: 'a-kite-school', group: 'arrange', text: 'Kitová škola / kurz / instruktor', when: (c) => c.kind === 'kite' },
+  { key: 'a-kite-rent', group: 'arrange', text: 'Půjčovna vybavení (pokud nevezeme vlastní)', when: (c) => c.kind === 'kite' },
+  { key: 'a-kite-plane', group: 'arrange', text: 'Kitové vybavení jako sportovní zavazadlo k letence', when: (c) => c.kind === 'kite' && c.mode === 'plane' },
+  { key: 'a-kite-spot', group: 'arrange', text: 'Zjistit pravidla spotu (kde se smí startovat, sezónní zákazy)', when: (c) => c.kind === 'kite' },
   { key: 'a-summer-trips', group: 'arrange', text: 'Tipy na výlety a pláže, případně rezervace', when: (c) => c.kind === 'summer' },
   // ---- sbalit ----
   { key: 'p-docs', group: 'pack', text: 'Doklady (občanky / pasy), kartičky pojišťovny' },
@@ -67,6 +80,20 @@ const T: Tpl[] = [
   { key: 'p-xc-wax', group: 'pack', text: 'Vosky, korek, stírátko', when: (c) => c.kind === 'xc' },
   { key: 'p-xc-thermos', group: 'pack', text: 'Termoska a batoh / ledvinka', when: (c) => c.kind === 'xc' },
   { key: 'p-xc-lamp', group: 'pack', text: 'Čelovka', when: (c) => c.kind === 'xc' },
+  { key: 'p-bike-bikes', group: 'pack', text: 'Kola a přilby', when: (c) => c.kind === 'bike' },
+  { key: 'p-bike-clothes', group: 'pack', text: 'Cyklo oblečení, rukavice, větrovka', when: (c) => c.kind === 'bike' },
+  { key: 'p-bike-repair', group: 'pack', text: 'Náhradní duše, lepení, pumpička, multiklíč', when: (c) => c.kind === 'bike' },
+  { key: 'p-bike-lights', group: 'pack', text: 'Světla a nabíječky (i k elektrokolům)', when: (c) => c.kind === 'bike' },
+  { key: 'p-bike-lock', group: 'pack', text: 'Zámky na kola', when: (c) => c.kind === 'bike' },
+  { key: 'p-bike-water', group: 'pack', text: 'Lahve / camelbak, tyčinky', when: (c) => c.kind === 'bike' },
+  { key: 'p-bike-glasses', group: 'pack', text: 'Cyklo brýle a opalovací krém', when: (c) => c.kind === 'bike' },
+  { key: 'p-kite-kites', group: 'pack', text: 'Kity a bar s lajnami', when: (c) => c.kind === 'kite' },
+  { key: 'p-kite-board', group: 'pack', text: 'Prkno, ploutvičky, footstrapy', when: (c) => c.kind === 'kite' },
+  { key: 'p-kite-harness', group: 'pack', text: 'Trapéz (harness)', when: (c) => c.kind === 'kite' },
+  { key: 'p-kite-wetsuit', group: 'pack', text: 'Neopren a boty do vody', when: (c) => c.kind === 'kite' },
+  { key: 'p-kite-safety', group: 'pack', text: 'Helma a impact vesta', when: (c) => c.kind === 'kite' },
+  { key: 'p-kite-pump', group: 'pack', text: 'Pumpa na kite a opravná sada', when: (c) => c.kind === 'kite' },
+  { key: 'p-kite-sun', group: 'pack', text: 'Lycra / UV triko, opalovací krém, brýle s páskem', when: (c) => c.kind === 'kite' },
   { key: 'p-sum-swim', group: 'pack', text: 'Plavky (2×)', when: (c) => c.kind === 'summer' },
   { key: 'p-sum-sun', group: 'pack', text: 'Opalovací krém a krém po opalování', when: (c) => c.kind === 'summer' },
   { key: 'p-sum-hat', group: 'pack', text: 'Sluneční brýle, kšiltovky / klobouky', when: (c) => c.kind === 'summer' },

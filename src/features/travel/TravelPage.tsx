@@ -6,13 +6,13 @@ import { db } from '../../db/db';
 import type { Trip } from '../../db/types';
 import { date, daysUntil, matches, money } from '../../lib/format';
 import { useLocalState, useMemberMap } from '../../lib/hooks';
-import { Badge, Button, Card, EmptyState, PageHeader, SectionTitle } from '../../ui';
+import { Badge, Banner, Button, Card, EmptyState, PageHeader, SectionTitle } from '../../ui';
 import { MemberStack } from '../../components/pickers';
 import { FilterSelect, ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
 import { navItem } from '../../layout/nav';
 import { TripForm } from './TripForm';
-import { flag } from './geo';
+import { flag, HOME_KEY } from './geo';
 import { KIND_LABEL } from './prep';
 import { tripCost, tripDays, tripPhase, type TripPhase } from './shared';
 
@@ -51,6 +51,7 @@ export default function TravelPage() {
   const [archived, setArchived] = useState(false);
   const [adding, setAdding] = useState(false);
   const all = useLiveQuery(() => db.trips.toArray(), []);
+  const homeLoaded = useLiveQuery(() => db.settings.get(HOME_KEY).then((r) => r ?? null), []);
 
   const list = useMemo(() => (all ?? [])
     .filter((t) => (archived ? t.archived : !t.archived) && (!phase || tripPhase(t) === phase) && matches(q, t.title, t.destination, t.note, t.transport, t.accommodation))
@@ -63,6 +64,9 @@ export default function TravelPage() {
   return (
     <>
       <PageHeader title={label(navItem('travel'))} actions={<Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Nová cesta</Button>} />
+      {homeLoaded === null && (
+        <Banner tone="info" action={<Button size="sm" onClick={() => nav('/nastaveni/domov')}>Nastavit</Button>}>Zadejte adresu domova – cesty autem pak budou počítat trasu a poplatky od vás z domu.</Banner>
+      )}
       <ListToolbar query={q} onQuery={setQ} sort={sort} onSort={setSort} showArchived={archived} onShowArchived={setArchived} placeholder="Hledat cesty"
         sortOptions={[{ value: 'date', label: 'Datum' }, { value: 'name', label: 'Název' }, { value: 'cost', label: 'Náklady' }]}>
         <FilterSelect label="Období" value={phase} onChange={setPhase}>
