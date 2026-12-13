@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronRight, Paperclip, Receipt as ReceiptIcon, ShieldCheck, Tag } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { Receipt, ReceiptFolder } from '../../db/types';
@@ -36,6 +36,9 @@ export default function ReceiptsPage() {
   const label = useNavLabels();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
+  // ?new=1 (rychlé přidání z Přehledu) otevře nabídku přidání
+  const [autoOpen] = useState(() => params.get('new') === '1');
+  useEffect(() => { if (params.get('new')) { params.delete('new'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const folder = (params.get('slozka') ?? '') as ReceiptFolder | '';
   const tab = (TABS.find((t) => t.value === params.get('tab'))?.value ?? 'prehled') as Tab;
   const setParam = (k: string, v: string) => { if (v) params.set(k, v); else params.delete(k); setParams(params, { replace: true }); };
@@ -50,7 +53,7 @@ export default function ReceiptsPage() {
 
   return (
     <>
-      <PageHeader title={label(NAV_RECEIPTS)} actions={<AddReceiptMenu folder={folder || 'private'} onReady={openNew} compact />} />
+      <PageHeader title={label(NAV_RECEIPTS)} actions={<AddReceiptMenu folder={folder || 'private'} onReady={openNew} compact autoOpen={autoOpen} />} />
 
       <MigrateFromDocuments />
 

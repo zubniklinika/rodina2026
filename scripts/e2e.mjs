@@ -233,9 +233,21 @@ try {
 
   await t('Dashboard', async () => {
     await go('/');
-    await page.getByText('Nejbližší platby').waitFor();
+    await page.getByText('Příštích 14 dní').waitFor();
+    const more = page.getByRole('button', { name: /^Další/ });
+    if (await more.count()) await more.click();
     await page.getByText('Konec platnosti: Cestovní pas Jana').waitFor();
-    await page.getByText('Evidovaná hodnota majetku').waitFor();
+    await page.getByText('Čisté jmění').waitFor();
+    // úprava karet: vypnout Čisté jmění a zase zapnout
+    await page.getByRole('button', { name: 'Upravit', exact: true }).click();
+    await page.getByRole('switch', { name: 'Čisté jmění' }).click();
+    await page.getByRole('button', { name: 'Hotovo', exact: true }).click();
+    await page.getByText('Příštích 60 dní').or(page.getByText('Příštích 14 dní')).first().waitFor();
+    if (await page.getByText('Čisté jmění').count()) throw new Error('Vypnutá karta je stále vidět');
+    await page.getByRole('button', { name: 'Upravit', exact: true }).click();
+    await page.getByRole('switch', { name: 'Čisté jmění' }).click();
+    await page.getByRole('button', { name: 'Hotovo', exact: true }).click();
+    await page.getByText('Čisté jmění').waitFor();
   });
 
   let backupPath;
@@ -320,7 +332,7 @@ try {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await ctx.setOffline(true);
     await page.reload();
-    await page.getByText('Evidovaná hodnota majetku').waitFor();
+    await page.getByText('Čisté jmění').waitFor();
     await go('/cestovani');
     await page.getByRole('heading', { name: 'Cestování' }).waitFor();
     await page.getByText('Portugalsko').first().waitFor();

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Calendar, MapPin, Plane, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { Trip } from '../../db/types';
 import { date, daysUntil, matches, money } from '../../lib/format';
@@ -49,7 +49,9 @@ export default function TravelPage() {
   const [phase, setPhase] = useLocalState('trips.phase', '');
   const [sort, setSort] = useLocalState('trips.sort', 'date');
   const [archived, setArchived] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(() => params.get('new') === '1');
+  useEffect(() => { if (params.get('new')) { params.delete('new'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const all = useLiveQuery(() => db.trips.toArray(), []);
   const homeLoaded = useLiveQuery(() => db.settings.get(HOME_KEY).then((r) => r ?? null), []);
 

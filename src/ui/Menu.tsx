@@ -12,8 +12,8 @@ export interface MenuItem {
 }
 
 /** Kontextová nabídka (popover) ve stylu iOS. */
-export function Menu({ trigger, items, align = 'right' }: { trigger: (props: { onClick: () => void; 'aria-expanded': boolean }) => ReactNode; items: MenuItem[]; align?: 'left' | 'right' }) {
-  const [open, setOpen] = useState(false);
+export function Menu({ trigger, items, align = 'right', defaultOpen = false }: { trigger: (props: { onClick: () => void; 'aria-expanded': boolean }) => ReactNode; items: MenuItem[]; align?: 'left' | 'right'; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const anchor = useRef<HTMLSpanElement>(null);
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number }>({ top: 0 });
 

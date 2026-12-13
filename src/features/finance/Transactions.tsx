@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import { updateWithFiles } from '../../db/repo';
@@ -24,6 +24,8 @@ export function TransactionsTab() {
   const member = params.get('member') ?? '';
   const openId = params.get('id');
   const [editing, setEditing] = useState<Partial<Transaction> | null>(null);
+  // ?new=1 (rychlé přidání z Přehledu)
+  useEffect(() => { if (params.get('new')) { setEditing({}); params.delete('new'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cats = useCategoryMap('finance');
   const members = useMembers();

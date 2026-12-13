@@ -33,7 +33,7 @@ function Notice({ p, what }: { p: ParsedReceipt; what: string }) {
 }
 
 /** Tlačítko Přidat s nabídkou: Naskenovat, Ze souboru, Z e-mailu, Ručně. */
-export function AddReceiptMenu({ folder, onReady, compact }: { folder: ReceiptFolder; onReady: (p: Prefill) => void; compact?: boolean }) {
+export function AddReceiptMenu({ folder, onReady, compact, autoOpen }: { folder: ReceiptFolder; onReady: (p: Prefill) => void; compact?: boolean; autoOpen?: boolean }) {
   const camera = useRef<HTMLInputElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<{ label: string; ratio?: number } | null>(null);
@@ -74,7 +74,7 @@ export function AddReceiptMenu({ folder, onReady, compact }: { folder: ReceiptFo
 
   return (
     <>
-      <Menu trigger={(p) => <Button variant="primary" size="sm" icon={<Plus size={16} />} {...p}>{compact ? 'Přidat' : 'Přidat účtenku'}</Button>}
+      <Menu defaultOpen={autoOpen} trigger={(p) => <Button variant="primary" size="sm" icon={<Plus size={16} />} {...p}>{compact ? 'Přidat' : 'Přidat účtenku'}</Button>}
         items={[
           { label: 'Naskenovat fotoaparátem', icon: <Camera size={16} />, onSelect: () => camera.current?.click() },
           { label: 'Ze souboru (fotka, PDF)', icon: <FileUp size={16} />, onSelect: () => file.current?.click() },
