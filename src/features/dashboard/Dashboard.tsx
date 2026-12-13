@@ -306,7 +306,7 @@ function CardsDashboard({ d, storageWarn }: { d: Data; storageWarn: string | nul
 
   if (editing) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div>
         <Header d={d} right={editBtn} />
         <Group title="Karty na Přehledu" footer="Vypnuté karty se nezobrazí. Pořadí změníte šipkami. Nastavení platí jen pro toto zařízení.">
           {order.map((id, i) => {
@@ -352,7 +352,7 @@ function CardsDashboard({ d, storageWarn }: { d: Data; storageWarn: string | nul
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Header d={d} right={editBtn} />
       <div className="space-y-6 [&>div:empty]:hidden">{blocks}</div>
       {!visible.length && <p className="px-1 text-[15px] text-tertiary">Všechny karty jsou vypnuté. Zapněte je tlačítkem Upravit.</p>}
