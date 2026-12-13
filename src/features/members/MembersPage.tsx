@@ -1,17 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Users } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Plus, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../../db/db';
-import { ageOf } from '../../lib/finance';
 import { matches } from '../../lib/format';
 import { useLocalState } from '../../lib/hooks';
-import { Button, Card, EmptyState, PageHeader } from '../../ui';
+import { Button, EmptyState, PageHeader } from '../../ui';
 import { MemberAvatar } from '../../components/pickers';
 import { ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
 import { navItem } from '../../layout/nav';
 import { MemberForm, emptyMember } from './MemberForm';
+import { ageLabel, memberDocGaps } from './docCheck';
 
 export default function MembersPage() {
   const label = useNavLabels();
@@ -21,6 +21,7 @@ export default function MembersPage() {
   const [archived, setArchived] = useState(false);
   const [adding, setAdding] = useState(false);
   const all = useLiveQuery(() => db.members.toArray(), []);
+  const docs = useLiveQuery(() => db.documents.toArray(), []);
 
   const list = useMemo(() => (all ?? [])
     .filter((m) => (archived ? m.archived : !m.archived))
@@ -40,18 +41,46 @@ export default function MembersPage() {
           text={archived ? undefined : 'Přidejte členy rodiny – budete je moci přiřazovat k platbám, dokumentům i cestám.'}
           action={!archived && <Button variant="primary" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Přidat člena</Button>} />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-4">
           {list.map((m) => {
-            const age = ageOf(m.birthDate);
+            const age = ageLabel(m.birthDate);
+            const gaps = memberDocGaps(m, docs ?? []);
+            const title = m.nickname ? `${m.nickname}${m.role ? ` (${m.role})` : ''}` : `${m.firstName} ${m.lastName}`.trim();
+            const sub = m.nickname ? `${m.firstName} ${m.lastName}`.trim() : m.role;
             return (
-              <Card key={m.id} className="flex cursor-pointer items-center gap-4 transition hover:shadow-md active:scale-[.99]" onClick={() => nav(`/clenove/${m.id}`)} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && nav(`/clenove/${m.id}`)}>
-                <MemberAvatar member={m} size={56} />
-                <div className="min-w-0">
-                  <p className="truncate text-[17px] font-semibold">{m.firstName} {m.lastName}</p>
-                  <p className="truncate text-[14px] text-secondary">{[m.role, age !== null ? `${age} let` : null].filter(Boolean).join(' · ') || '—'}</p>
-                  {m.phone && <p className="truncate text-[13px] text-tertiary">{m.phone}</p>}
-                </div>
-              </Card>
+              <div key={m.id} className="overflow-hidden rounded-card bg-surface shadow-card">
+                <Link to={`/clenove/${m.id}`} className="flex items-center gap-4 p-4 transition hover:bg-fill-2">
+                  <MemberAvatar member={m} size={56} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[17px] font-semibold leading-snug">{title}</p>
+                    {sub && <p className="truncate text-[14px] text-secondary">{sub}</p>}
+                  </div>
+                  {age && <span className="tabular shrink-0 text-[17px] font-semibold text-secondary">{age}</span>}
+                  <ChevronRight size={18} className="shrink-0 text-tertiary" />
+                </Link>
+                {docs && (
+                  <div className="border-t border-separator px-4 py-2.5">
+                    {gaps.length ? (
+                      <>
+                        <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-secondary">Doplnit z osobních dokladů</p>
+                        <ul>
+                          {gaps.map((g) => (
+                            <li key={g.key}>
+                              <Link to={g.to} className="flex items-center gap-2 py-1.5 text-[14px] hover:text-accent">
+                                <span className={'h-2 w-2 shrink-0 rounded-full ' + (g.tone === 'expired' ? 'bg-danger' : g.tone === 'missing' || g.tone === 'expiring' ? 'bg-warning' : 'bg-tertiary')} aria-hidden />
+                                <span className="min-w-0 flex-1">{g.text}</span>
+                                <ChevronRight size={15} className="shrink-0 text-tertiary" />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      <p className="flex items-center gap-2 py-1 text-[14px] text-success"><CheckCircle2 size={16} />Osobní doklady jsou kompletní</p>
+                    )}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

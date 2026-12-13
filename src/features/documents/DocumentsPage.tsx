@@ -65,11 +65,11 @@ export default function DocumentsPage() {
   const members = useMemberMap();
   const all = useLiveQuery(() => db.documents.toArray(), []);
 
-  // ?new=1&member=… otevře formulář (např. z profilu člena)
+  // ?new=1&member=…&title=… otevře formulář (např. z karty člena)
   useEffect(() => {
     if (params.get('new')) {
-      setEditing({ memberIds: params.get('member') ? [params.get('member')!] : [], categoryId: folder && !folder.startsWith('_') ? folder : null });
-      params.delete('new'); params.delete('member');
+      setEditing({ memberIds: params.get('member') ? [params.get('member')!] : [], categoryId: folder && !folder.startsWith('_') ? folder : null, ...(params.get('title') ? { title: params.get('title')! } : {}) });
+      params.delete('new'); params.delete('member'); params.delete('title');
       setParams(params, { replace: true });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

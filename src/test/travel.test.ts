@@ -4,6 +4,7 @@ import { cheapestVignette, computeTolls, mergeTolls, tollsTotal, VIGNETTES } fro
 import { buildChecklist, docKindOf, travelDocNeeds } from '../features/travel/prep';
 import { summarize } from '../features/travel/weather';
 import { fuelEstimate, parseDecimal } from '../features/travel/fuel';
+import { ageLabel, memberDocGaps } from '../features/members/docCheck';
 import type { DocumentRecord, Member } from '../db/types';
 
 const place = (name: string) => PRESETS.find((p) => p.name.startsWith(name))!;
@@ -133,5 +134,29 @@ describe('palivo', () => {
     expect(parseDecimal('6,5')).toBe(6.5);
     expect(parseDecimal('')).toBeUndefined();
     expect(parseDecimal('abc')).toBeUndefined();
+  });
+});
+
+describe('osobní doklady člena', () => {
+  const base = { createdAt: '', updatedAt: '', archived: 0 as const, attachments: [] as string[] };
+  const kid = { ...base, id: 'k', firstName: 'A', lastName: 'B', color: '', birthDate: '2018-05-01' };
+  const adult = { ...base, id: 'a', firstName: 'C', lastName: 'D', color: '', birthDate: '1980-05-01' };
+  it('dítě nepotřebuje občanku, dospělý ano', () => {
+    expect(memberDocGaps(kid, [], '2026-12-13').map((g) => g.key)).toEqual(['passport', 'insurance', 'birth']);
+    expect(memberDocGaps(adult, [], '2026-12-13').map((g) => g.key)).toEqual(['id', 'passport', 'insurance', 'birth']);
+  });
+  it('prošlý, končící a neúplný doklad; cestovní pojištění není kartička', () => {
+    const d = (id: string, title: string, extra = {}) => ({ ...base, id, title, memberIds: ['a'], ...extra });
+    const g = memberDocGaps(adult, [
+      d('1', 'Občanský průkaz', { expiryDate: '2026-01-01', number: '1', attachments: ['f'] }),
+      d('2', 'Cestovní pas', { expiryDate: '2027-03-01', number: '1', attachments: ['f'] }),
+      d('3', 'Cestovní pojištění'),
+      d('4', 'Rodný list', { number: '5', attachments: ['f'] }),
+    ], '2026-12-13');
+    expect(g.map((x) => `${x.key}:${x.tone}`)).toEqual(['id:expired', 'passport:expiring', 'insurance:missing']);
+  });
+  it('věk česky', () => {
+    expect(ageLabel('2025-01-01')).toMatch(/rok|měsí/);
+    expect(ageLabel(undefined)).toBeNull();
   });
 });
