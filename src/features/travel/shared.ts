@@ -1,6 +1,7 @@
 import { BedDouble, Bus, Car, FileText, Plane, ShieldCheck, Ticket, TrainFront, type LucideIcon } from 'lucide-react';
 import type { BookingType, Trip } from '../../db/types';
 import { todayStr } from '../../lib/id';
+import { fuelCost } from './fuel';
 import { tollsTotal } from './tolls';
 
 export const BOOKING_TYPES: Record<BookingType, { label: string; plural: string; icon: LucideIcon; color: string }> = {
@@ -22,7 +23,7 @@ export function tripPhase(t: Pick<Trip, 'startDate' | 'endDate'>, today = todayS
 }
 
 export function tripCost(t: Trip) {
-  return t.bookings.reduce((s, b) => s + (b.cost ?? 0), 0) + t.expenses.reduce((s, e) => s + e.amount, 0) + (t.transportMode === 'car' ? tollsTotal(t.tolls) : 0);
+  return t.bookings.reduce((s, b) => s + (b.cost ?? 0), 0) + t.expenses.reduce((s, e) => s + e.amount, 0) + (t.transportMode === 'car' ? tollsTotal(t.tolls) + fuelCost(t) : 0);
 }
 
 export function tripDays(t: Pick<Trip, 'startDate' | 'endDate'>) {

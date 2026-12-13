@@ -199,6 +199,13 @@ export interface TripContact {
 
 export type TripKind = 'summer' | 'ski' | 'xc' | 'bike' | 'kite' | 'other';
 export type TripTransport = 'car' | 'plane' | 'other';
+export type FuelType = 'petrol' | 'diesel' | 'lpg' | 'electric';
+/** Auto na cestu: druh paliva, spotřeba (l nebo kWh na 100 km) a cena za litr / kWh v Kč. */
+export interface TripCar {
+  fuel: FuelType;
+  consumption?: number;
+  price?: number;
+}
 
 /** Místo s polohou (destinace nebo místo odjezdu). */
 export interface TripPlace {
@@ -258,6 +265,7 @@ export interface Trip extends BaseRecord {
   origin?: TripPlace;
   accommodationUrl?: string;
   route?: TripRoute;
+  car?: TripCar;
   tolls?: TripToll[];
   checklist?: TripTask[];
   startDate: string;

@@ -3,6 +3,7 @@ import { appleDirectionsUrl, countriesAlong, presetSuggestions, PRESETS, straigh
 import { cheapestVignette, computeTolls, mergeTolls, tollsTotal, VIGNETTES } from '../features/travel/tolls';
 import { buildChecklist, docKindOf, travelDocNeeds } from '../features/travel/prep';
 import { summarize } from '../features/travel/weather';
+import { fuelEstimate, parseDecimal } from '../features/travel/fuel';
 import type { DocumentRecord, Member } from '../db/types';
 
 const place = (name: string) => PRESETS.find((p) => p.name.startsWith(name))!;
@@ -115,5 +116,22 @@ describe('počasí', () => {
   it('průměr z let', () => {
     const c = summarize({ time: ['2025-07-01', '2025-07-02', '2025-08-01'], temperature_2m_max: [30, 28, 10], temperature_2m_min: [20, 18, 0], precipitation_sum: [0, 4, 0], snowfall_sum: [0, 0, 0], wind_speed_10m_max: [20, 8, 30] }, [['2025-07-01', '2025-07-02']]);
     expect(c).toMatchObject({ tmax: 29, tmin: 19, rainyShare: 0.5, days: 2, wind: 14, windyShare: 0.5 });
+  });
+});
+
+describe('palivo', () => {
+  const route = { km: 500, hours: 5, source: 'route' as const, countries: [], sig: '', computedAt: '' };
+  it('počítá cestu tam i zpět', () => {
+    const f = fuelEstimate({ transportMode: 'car', route, car: { fuel: 'diesel', consumption: 6, price: 35 } });
+    expect(f).toEqual({ km: 1000, amount: 60, cost: 2100, unit: 'l' });
+  });
+  it('bez spotřeby nebo mimo auto nic', () => {
+    expect(fuelEstimate({ transportMode: 'car', route, car: { fuel: 'petrol' } })).toBeNull();
+    expect(fuelEstimate({ transportMode: 'plane', route, car: { fuel: 'petrol', consumption: 6 } })).toBeNull();
+  });
+  it('čte českou čárku', () => {
+    expect(parseDecimal('6,5')).toBe(6.5);
+    expect(parseDecimal('')).toBeUndefined();
+    expect(parseDecimal('abc')).toBeUndefined();
   });
 });

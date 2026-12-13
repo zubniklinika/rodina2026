@@ -1,5 +1,6 @@
-import type { Trip, TripKind, TripPlace, TripTransport } from '../../db/types';
-import { Field, FormGrid, FormSection, Input, MoneyInput, Segmented, TextArea } from '../../ui';
+import type { FuelType, Trip, TripCar, TripKind, TripPlace, TripTransport } from '../../db/types';
+import { db } from '../../db/db';
+import { Field, FormGrid, FormSection, Input, MoneyInput, Segmented, Select, TextArea } from '../../ui';
 import { CustomFieldInputs, MemberPicker } from '../../components/pickers';
 import { EditorSheet } from '../../components/records';
 import { useMembers, useSetting } from '../../lib/hooks';
@@ -8,6 +9,7 @@ import { useState, type ReactNode } from 'react';
 import { HOME_KEY, PRAGUE, placeLabel } from './geo';
 import { MapPreview } from './MapPreview';
 import { PlaceInput } from './PlaceInput';
+import { CAR_KEY, DEFAULT_CAR, FUELS, parseDecimal } from './fuel';
 import { KIND_LABEL, TRANSPORT_LABEL } from './prep';
 import { syncTrip } from './sync';
 import { TravelDocs } from './TravelDocs';
@@ -27,6 +29,7 @@ export function normalizeUrl(u?: string) {
 export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>; onClose: () => void; onSaved?: (id: string) => void }) {
   const members = useMembers(true);
   const [home] = useSetting<TripPlace | null>(HOME_KEY, null);
+  const [savedCar] = useSetting<TripCar>(CAR_KEY, DEFAULT_CAR);
   return (
     <EditorSheet<Trip> entity="trips" open onClose={onClose}
       onSaved={(id) => { void syncTrip(id); onSaved?.(id); }}
@@ -34,8 +37,10 @@ export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>
       title={initial.id ? 'Upravit cestu' : 'Nová cesta'}
       transform={(v) => {
         if (v.transportMode === 'car' && v.origin) { try { localStorage.setItem(ORIGIN_KEY, JSON.stringify(v.origin)); } catch { /* ignore */ } }
+        // spotřebu a cenu si pamatujeme jako výchozí pro další cesty
+        if (v.transportMode === 'car' && v.car?.consumption) void db.settings.put({ key: CAR_KEY, value: v.car });
         return {
-          ...v, title: v.title?.trim(), destination: v.destination?.trim() ?? '',
+          ...v, car: v.transportMode === 'car' ? v.car ?? savedCar : v.car, title: v.title?.trim(), destination: v.destination?.trim() ?? '',
           accommodationUrl: normalizeUrl(v.accommodationUrl),
           transport: v.transportMode && v.transportMode !== 'other' ? TRANSPORT_LABEL[v.transportMode] : v.transport,
           budget: v.budget === undefined || (v.budget as unknown) === '' ? undefined : Number(v.budget),
@@ -67,14 +72,15 @@ export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>
             <Field label="Návrat" error={err.endDate} required><Input type="date" value={v.endDate ?? ''} min={v.startDate} onChange={(e) => set({ endDate: e.target.value })} /></Field>
           </FormGrid>
           <Labeled label="Doprava">
-            <Segmented className="w-full" value={v.transportMode ?? 'other'} onChange={(transportMode: TripTransport) => set({ transportMode, ...(transportMode === 'car' && !v.origin ? { origin: home ?? lastOrigin() } : {}) })}
+            <Segmented className="w-full" value={v.transportMode ?? 'other'} onChange={(transportMode: TripTransport) => set({ transportMode, ...(transportMode === 'car' && !v.origin ? { origin: home ?? lastOrigin() } : {}), ...(transportMode === 'car' && !v.car ? { car: savedCar } : {}) })}
               options={[{ value: 'car', label: '🚗 Autem' }, { value: 'plane', label: '✈️ Letecky' }, { value: 'other', label: 'Jinak' }]} />
           </Labeled>
           {v.transportMode === 'car' && (
             <div>
               <OriginInput value={v.origin} home={home} onChange={(origin) => set({ origin })} />
               {!home && <p className="mt-1 px-1 text-[12px] text-tertiary">Tip: adresu domova nastavíte v Nastavení → Domov a cestování.</p>}
-              <p className="mt-1 px-1 text-[12px] text-tertiary">Po uložení se spočítá trasa, průjezdné země a dálniční poplatky – započtou se do nákladů.</p>
+              <CarInputs value={v.car ?? savedCar} onChange={(car) => set({ car })} />
+              <p className="mt-1 px-1 text-[12px] text-tertiary">Po uložení se spočítá trasa, průjezdné země, palivo a dálniční poplatky – vše se započte do nákladů.</p>
             </div>
           )}
           {v.transportMode === 'plane' && <p className="-mt-2 px-1 text-[12px] text-tertiary">Letenky a čísla letů přidáte v detailu cesty v záložce Rezervace.</p>}
@@ -94,6 +100,33 @@ export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>
       )}
     </EditorSheet>
   );
+}
+
+function CarInputs({ value, onChange }: { value: TripCar; onChange: (c: TripCar) => void }) {
+  const unit = FUELS[value.fuel].unit;
+  return (
+    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <Field label="Palivo">
+        <Select value={value.fuel} onChange={(e) => { const fuel = e.target.value as FuelType; onChange({ ...value, fuel, price: FUELS[fuel].price }); }}>
+          {(Object.keys(FUELS) as FuelType[]).map((f) => <option key={f} value={f}>{FUELS[f].label}</option>)}
+        </Select>
+      </Field>
+      <Field label={`Spotřeba (${unit}/100 km)`}>
+        <DecimalInput value={value.consumption} onChange={(consumption) => onChange({ ...value, consumption })} placeholder={unit === 'kWh' ? 'např. 18' : 'např. 6,5'} />
+      </Field>
+      <Field label={`Cena (Kč/${unit})`}>
+        <DecimalInput value={value.price} onChange={(price) => onChange({ ...value, price })} placeholder={String(FUELS[value.fuel].price)} />
+      </Field>
+    </div>
+  );
+}
+
+/** Desetinné číslo s českou čárkou; text si drží lokálně, aby šlo napsat „6,“. */
+function DecimalInput({ value, onChange, placeholder }: { value?: number; onChange: (n?: number) => void; placeholder?: string }) {
+  const fmt = (n?: number) => (n === undefined ? '' : String(n).replace('.', ','));
+  const [text, setText] = useState(fmt(value));
+  const shown = parseDecimal(text) === value ? text : fmt(value);
+  return <Input inputMode="decimal" className="tabular" value={shown} placeholder={placeholder} onChange={(e) => { setText(e.target.value); onChange(parseDecimal(e.target.value)); }} />;
 }
 
 function Labeled({ label, children }: { label: string; children: ReactNode }) {

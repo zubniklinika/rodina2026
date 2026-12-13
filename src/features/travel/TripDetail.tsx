@@ -19,6 +19,7 @@ import { MapPreview } from './MapPreview';
 import { KIND_COLOR, KIND_LABEL, TRANSPORT_LABEL } from './prep';
 import { syncTrip, useTripSyncing } from './sync';
 import { PRICES_YEAR, tollsTotal } from './tolls';
+import { FUELS, fuelEstimate } from './fuel';
 import { TravelDocs } from './TravelDocs';
 import { WeatherCard } from './WeatherCard';
 
@@ -88,6 +89,8 @@ export default function TripDetail() {
   const done = checklist.filter((c) => c.done).length;
   const isCar = t.transportMode === 'car';
   const tolls = isCar ? t.tolls ?? [] : [];
+  const fuel = fuelEstimate(t);
+  const num = (n: number, d = 1) => n.toLocaleString('cs-CZ', { maximumFractionDigits: d });
   const setTask = (taskId: string, p: Partial<TripTask>) => updateRecord<Trip>('trips', t.id, { checklist: checklist.map((c) => (c.id === taskId ? { ...c, ...p } : c)) });
   const addTask = async (group: TripTask['group']) => {
     const text = await prompt({ title: group === 'arrange' ? 'Co zařídit' : 'Co sbalit', placeholder: 'např. Vyzvednout klíče', confirmLabel: 'Přidat' });
@@ -178,6 +181,7 @@ export default function TripDetail() {
               {isCar && (syncing ? <KV label="Trasa"><span className="flex items-center gap-1.5 text-secondary"><Loader2 size={14} className="animate-spin" />Počítám trasu…</span></KV>
                 : t.route ? <>
                   <KV label="Trasa">{t.route.source === 'estimate' ? 'cca ' : ''}{t.route.km.toLocaleString('cs-CZ')} km · {Math.floor(t.route.hours)} h {Math.round((t.route.hours % 1) * 60)} min</KV>
+                  <KV label="Palivo">{fuel ? `${money(fuel.cost)} · ${num(fuel.amount, 0)} ${fuel.unit} tam i zpět` : <button type="button" className="text-accent" onClick={() => setEditing(true)}>Doplnit spotřebu auta</button>}</KV>
                   <KV label="Přes země">{t.route.countries.map((c) => `${flag(c.code)} ${countryName(c.code)}`).join(' → ')}</KV>
                 </> : null)}
               {(t.accommodation || !t.accommodationUrl) && <KV label="Ubytování">{t.accommodation || '—'}</KV>}
@@ -262,6 +266,18 @@ export default function TripDetail() {
             {t.bookings.filter((b) => b.cost).map((b) => <Row key={b.id} title={b.title} subtitle={BOOKING_TYPES[b.type].label} value={money(b.cost)} onClick={() => setBooking(b)} />)}
             {!t.bookings.some((b) => b.cost) && <Row title="Žádné ceny u rezervací" muted />}
           </Group>
+          {isCar && (
+            <Group title="Palivo"
+              action={<Button size="sm" variant="plain" onClick={() => setEditing(true)}>Upravit</Button>}
+              footer={fuel ? `Cesta tam i zpět ${num(fuel.km, 0)} km${t.route?.source === 'estimate' ? ' (trasa odhadnutá)' : ''}. Cena paliva je orientační – upravte ji podle skutečnosti.` : undefined}>
+              {fuel && t.car ? (
+                <Row title={`${FUELS[t.car.fuel].label} · ${num(t.car.consumption!)} ${fuel.unit}/100 km`}
+                  subtitle={`${num(fuel.amount, 0)} ${fuel.unit} × ${num(t.car.price ?? FUELS[t.car.fuel].price, 2)} Kč`} value={money(fuel.cost)} />
+              ) : (
+                <Row title={!t.route ? (syncing ? 'Počítám trasu…' : 'Doplňte destinaci a místo odjezdu ze seznamu míst') : 'Doplňte spotřebu auta'} muted onClick={t.route ? () => setEditing(true) : undefined} />
+              )}
+            </Group>
+          )}
           {isCar && (
             <Group title="Dálniční poplatky"
               action={<span className="flex gap-1">
