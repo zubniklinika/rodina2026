@@ -110,6 +110,12 @@ export default function TripDetail() {
 
   const phase = tripPhase(t);
   const cost = tripCost(t);
+  const costParts = ([
+    ['rezervace', t.bookings.reduce((a, b) => a + (b.cost ?? 0), 0)],
+    ['palivo', fuel?.cost ?? 0],
+    ['poplatky', isCar ? tollsTotal(tolls) : 0],
+    ['další', t.expenses.reduce((a, e) => a + e.amount, 0)],
+  ] as [string, number][]).filter(([, v]) => v > 0);
   const until = daysUntil(t.startDate) ?? 0;
   const byDay = new Map<string, ItineraryItem[]>();
   [...t.itinerary].sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? ''))).forEach((i) => byDay.set(i.date, [...(byDay.get(i.date) ?? []), i]));
@@ -191,6 +197,13 @@ export default function TripDetail() {
                 </a>
               )}
               <KV label="Účastníci">{t.memberIds.map((m) => memberName(members.get(m))).join(', ') || '—'}</KV>
+              <button type="button" onClick={() => setTab('costs')} className="block w-full text-left hover:bg-fill-2">
+                <KV label="Náklady celkem">
+                  <span className="tabular font-semibold">{money(cost)}</span>
+                  {costParts.length > 0 && <span className="block text-[12px] text-secondary">{costParts.map(([l, v]) => `${l} ${money(v)}`).join(' · ')}</span>}
+                  {t.budget ? <span className={'block text-[12px] ' + (cost > t.budget ? 'text-danger' : 'text-secondary')}>rozpočet {money(t.budget)}{cost > t.budget ? ` – překročen o ${money(cost - t.budget)}` : ''}</span> : null}
+                </KV>
+              </button>
               <CustomFieldRows entity="trips" value={t.custom} />
               {t.note && <div className="whitespace-pre-line px-4 py-3 text-[15px]">{t.note}</div>}
             </Group>

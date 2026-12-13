@@ -42,10 +42,10 @@ export function PlaceInput({ label, value, place, onChange, kind, placeholder, e
     ...extra.filter((e) => !q || fold(e.name + ' ' + (e.admin1 ?? '')).includes(fold(q))),
     ...presets.map((p) => ({ ...p, preset: true })),
     ...online.filter((o) => !seen.has(`${o.name}|${o.countryCode}`) && !presets.some((p) => Math.abs(p.lat - o.lat) < 0.05 && Math.abs(p.lon - o.lon) < 0.05)),
-  ].slice(0, 10);
+  ].slice(0, 12);
 
   const pick = (s: Suggestion) => {
-    const { kinds: _k, hint: _h, ...p } = s;
+    const { kinds: _k, hint: _h, what: _w, ...p } = s;
     onChange(placeLabel(p), p);
     setOpen(false); setTyped(false); setActive(-1);
   };
@@ -81,7 +81,7 @@ export function PlaceInput({ label, value, place, onChange, kind, placeholder, e
                 <span className="w-6 text-center text-[18px]">{flag(s.countryCode)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{s.name}</span>
-                  <span className="block truncate text-[12px] text-secondary">{[s.admin1, s.country].filter(Boolean).join(', ')}</span>
+                  <span className="block truncate text-[12px] text-secondary">{[s.what, s.admin1 !== s.name ? s.admin1 : '', s.country].filter(Boolean).join(' · ')}</span>
                 </span>
                 {s.preset && s.kinds?.includes(kind as TripKind) && <Star size={13} className="text-warning" aria-label="Doporučeno" />}
               </button>

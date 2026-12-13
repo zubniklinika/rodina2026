@@ -63,7 +63,7 @@ export function TripForm({ initial, onClose, onSaved }: { initial: Partial<Trip>
           <FormGrid>
             <Field label="Název cesty" error={err.title} required><Input value={v.title ?? ''} onChange={(e) => set({ title: e.target.value })} placeholder={v.kind === 'ski' ? 'např. Hory 2027' : 'např. Léto u moře 2027'} /></Field>
             <PlaceInput label="Destinace" required error={err.destination} value={v.destination ?? ''} place={v.place} kind={v.kind}
-              placeholder={v.kind === 'ski' || v.kind === 'xc' ? 'Středisko, město…' : 'Město, letovisko, země…'}
+              placeholder={v.kind === 'ski' || v.kind === 'xc' ? 'Středisko, město…' : 'Město, hotel, ulice, adresa…'}
               onChange={(destination, place) => set({ destination, place })} />
           </FormGrid>
           {v.place && <MapPreview place={v.place} height={150} />}

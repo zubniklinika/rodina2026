@@ -8,7 +8,8 @@
  */
 import type { TripKind, TripPlace } from '../../db/types';
 
-export type Suggestion = TripPlace & { kinds?: TripKind[]; hint?: string };
+/** `what` = druh místa pro našeptávač (Hotel, Ulice…); do cesty se neukládá. */
+export type Suggestion = TripPlace & { kinds?: TripKind[]; hint?: string; what?: string };
 
 const regionNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['cs'], { type: 'region' }) : null;
 export function countryName(code?: string) {
@@ -89,11 +90,9 @@ export function presetSuggestions(q: string, kind?: TripKind, limit = 6): Sugges
   return list.sort((a, b) => Number(!!b.kinds?.includes(kind as TripKind)) - Number(!!a.kinds?.includes(kind as TripKind))).slice(0, limit);
 }
 
-/** Online vyhledání míst (Open-Meteo Geocoding, česky). */
-export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
-  const name = q.trim();
-  if (name.length < 2) return [];
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=cs&format=json`;
+/** Města a obce (Open-Meteo Geocoding, česky). */
+async function searchCities(name: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=6&language=cs&format=json`;
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error('Vyhledávání míst neodpovídá.');
   const j = (await r.json()) as { results?: { name: string; latitude: number; longitude: number; elevation?: number; country_code?: string; country?: string; admin1?: string }[] };
@@ -101,6 +100,56 @@ export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Sug
     name: x.name, lat: x.latitude, lon: x.longitude, elevation: x.elevation,
     countryCode: x.country_code?.toUpperCase(), country: x.country ?? countryName(x.country_code?.toUpperCase()), admin1: x.admin1,
   }));
+}
+
+type PhotonFeature = { geometry: { coordinates: [number, number] }; properties: { name?: string; street?: string; housenumber?: string; postcode?: string; city?: string; district?: string; locality?: string; county?: string; state?: string; country?: string; countrycode?: string; osm_key?: string; osm_value?: string; type?: string } };
+
+const WHAT: Record<string, string> = {
+  'tourism:hotel': 'Hotel', 'tourism:motel': 'Motel', 'tourism:guest_house': 'Penzion', 'tourism:apartment': 'Apartmán', 'tourism:chalet': 'Chata',
+  'tourism:hostel': 'Hostel', 'tourism:camp_site': 'Kemp', 'tourism:caravan_site': 'Kemp', 'tourism:alpine_hut': 'Horská chata', 'tourism:attraction': 'Atrakce',
+  'tourism:museum': 'Muzeum', 'tourism:theme_park': 'Zábavní park', 'tourism:viewpoint': 'Vyhlídka', 'aeroway:aerodrome': 'Letiště', 'railway:station': 'Nádraží',
+  'amenity:restaurant': 'Restaurace', 'amenity:ferry_terminal': 'Přístav', 'natural:beach': 'Pláž', 'natural:peak': 'Hora', 'leisure:marina': 'Přístav',
+  'aerialway:station': 'Lanovka', 'landuse:winter_sports': 'Skiareál', 'leisure:sports_centre': 'Sportoviště',
+};
+function whatOf(p: PhotonFeature['properties']): string {
+  const k = `${p.osm_key}:${p.osm_value}`;
+  if (WHAT[k]) return WHAT[k];
+  if (p.housenumber) return 'Adresa';
+  if (p.osm_key === 'highway' || p.type === 'street') return 'Ulice';
+  if (p.osm_key === 'place') return ['city', 'town'].includes(p.osm_value ?? '') ? 'Město' : ['village', 'hamlet'].includes(p.osm_value ?? '') ? 'Obec' : 'Místo';
+  if (p.osm_key === 'tourism') return 'Turistické místo';
+  return 'Místo';
+}
+
+/** Ulice, adresy, hotely a další místa (Photon nad OpenStreetMap, určený pro našeptávání). */
+async function searchAddresses(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8`, { signal });
+  if (!r.ok) throw new Error('Vyhledávání adres neodpovídá.');
+  const j = (await r.json()) as { features?: PhotonFeature[] };
+  return (j.features ?? []).map(({ geometry, properties: p }) => {
+    const street = p.street ? `${p.street}${p.housenumber ? ' ' + p.housenumber : ''}` : '';
+    const name = p.name || street || p.city || '';
+    const town = p.city || p.locality || p.district || p.county;
+    const code = p.countrycode?.toUpperCase();
+    return {
+      name, lat: geometry.coordinates[1], lon: geometry.coordinates[0], countryCode: code, country: countryName(code) || p.country,
+      admin1: [p.name && street ? street : '', town && town !== name ? town : '', !town ? p.state : ''].filter(Boolean).join(', ') || undefined,
+      what: whatOf(p),
+    };
+  }).filter((s) => s.name && Number.isFinite(s.lat));
+}
+
+/** Online vyhledání: města (česky) + ulice, adresy, hotely a další místa. Selhání jedné služby nevadí. */
+export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const name = q.trim();
+  if (name.length < 2) return [];
+  const [cities, places] = await Promise.allSettled([searchCities(name, signal), name.length >= 3 ? searchAddresses(name, signal) : Promise.resolve([])]);
+  const c = cities.status === 'fulfilled' ? cities.value : [];
+  const p = places.status === 'fulfilled' ? places.value : [];
+  if (!c.length && !p.length && cities.status === 'rejected') throw cities.reason;
+  // obce z Photonu, které už jsou mezi městy, vynecháme
+  const dup = (x: Suggestion) => (x.what === 'Město' || x.what === 'Obec') && c.some((y) => haversine([x.lat, x.lon], [y.lat, y.lon]) < 5);
+  return [...c.slice(0, 4), ...p.filter((x) => !dup(x)), ...c.slice(4)];
 }
 
 export function placeLabel(p: Pick<TripPlace, 'name' | 'country' | 'countryCode'>) {
