@@ -88,12 +88,18 @@ export function Dot({ color, className }: { color?: string; className?: string }
   return <span className={clsx('inline-block h-2.5 w-2.5 shrink-0 rounded-full', className)} style={{ backgroundColor: color ?? '#8e8e93' }} />;
 }
 
+/** Jemné pozadí (12 %) a text v barvě; pro jiné než #rrggbb barvy plná výplň. */
+function tint(c: string) {
+  return /^#[0-9a-f]{6}$/i.test(c) ? { backgroundColor: c + '1f', color: c, boxShadow: `inset 0 0 0 1px ${c}33` } : { backgroundColor: c, color: '#fff' };
+}
+
 export function Avatar({ name, color, src, size = 40, className }: { name: string; color?: string; src?: string | null; size?: number; className?: string }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('') || '?';
   return (
     <span
-      className={clsx('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white', className)}
-      style={{ width: size, height: size, fontSize: size * 0.38, backgroundColor: color ?? '#8e8e93' }}
+      className={clsx('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold', className)}
+      // decentní podoba jako ikony v menu: jemný tón barvy a iniciály v barvě
+      style={{ width: size, height: size, fontSize: size * 0.38, ...tint(color ?? '#8e8e93') }}
       aria-hidden
     >
       {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : initials}
