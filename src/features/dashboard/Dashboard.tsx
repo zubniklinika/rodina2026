@@ -58,6 +58,7 @@ export default function Dashboard() {
       db.activity.orderBy('id').reverse().limit(8).toArray(),
       db.inbox.where('status').equals('new').filter((i) => !i.archived).count(),
     ]);
+    const receipts = await db.receipts.filter((r) => !r.archived && !!r.warrantyUntil).toArray();
 
     const payments = recurring
       .flatMap((r) => (r.nextDate < today ? [r.nextDate] : occurrencesBetween(r, today, in30, 3)).map((dt) => ({ r, date: dt })))
@@ -77,6 +78,9 @@ export default function Dashboard() {
     docs.forEach((x) => {
       const s = expiryState(x);
       if (s === 'soon' || s === 'expired') evs.push({ key: 'd' + x.id, date: x.expiryDate!, title: `Konec platnosti: ${x.title}`, subtitle: s === 'expired' ? `vypršelo ${date(x.expiryDate)}` : date(x.expiryDate), icon: <IconTile color={s === 'expired' ? '#ff3b30' : '#ff9500'} size={28}><AlertTriangle size={15} /></IconTile>, to: `/dokumenty/${x.id}` });
+    });
+    receipts.forEach((r) => {
+      if (r.warrantyUntil! >= today && r.warrantyUntil! <= in60) evs.push({ key: 'r' + r.id, date: r.warrantyUntil!, title: `Konec záruky: ${r.description || r.title}`, subtitle: `${date(r.warrantyUntil)} · ${r.title}`, icon: <IconTile color="#ff9f0a" size={28}><ShieldCheck size={15} /></IconTile>, to: `/uctenky/${r.id}` });
     });
     trips.forEach((t) => {
       if (t.startDate >= today && t.startDate <= in60) evs.push({ key: 't' + t.id, date: t.startDate, title: `Odjezd: ${t.title}`, subtitle: `${date(t.startDate)} · ${t.destination}`, icon: <IconTile color="#30b0c7" size={28}><Plane size={15} /></IconTile>, to: `/cestovani/${t.id}` });

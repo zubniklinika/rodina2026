@@ -18,6 +18,8 @@ const TravelPage = lazy(() => import('./features/travel/TravelPage'));
 const TripDetail = lazy(() => import('./features/travel/TripDetail'));
 const MembersPage = lazy(() => import('./features/members/MembersPage'));
 const MemberDetail = lazy(() => import('./features/members/MemberDetail'));
+const ReceiptsPage = lazy(() => import('./features/receipts/ReceiptsPage'));
+const ReceiptDetail = lazy(() => import('./features/receipts/ReceiptDetail'));
 const InboxPage = lazy(() => import('./features/inbox/InboxPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 
@@ -108,6 +110,8 @@ export default function App() {
                     <Route path="/majetek/:id" element={<AssetDetail />} />
                     <Route path="/dokumenty" element={<DocumentsPage />} />
                     <Route path="/dokumenty/:id" element={<DocumentDetail />} />
+                    <Route path="/uctenky" element={<ReceiptsPage />} />
+                    <Route path="/uctenky/:id" element={<ReceiptDetail />} />
                     <Route path="/cestovani" element={<TravelPage />} />
                     <Route path="/cestovani/:id" element={<TripDetail />} />
                     <Route path="/clenove" element={<MembersPage />} />

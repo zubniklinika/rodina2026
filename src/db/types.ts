@@ -21,7 +21,7 @@ export interface BaseRecord {
   custom?: Record<string, string | number | null>;
 }
 
-export type CategoryScope = 'finance' | 'asset' | 'document';
+export type CategoryScope = 'finance' | 'asset' | 'document' | 'receipt';
 
 export interface Category extends BaseRecord {
   scope: CategoryScope;
@@ -215,6 +215,43 @@ export interface Trip extends BaseRecord {
   note?: string;
 }
 
+export type ReceiptFolder = 'private' | 'kids';
+export type ReceiptPayment = 'card' | 'cash' | 'transfer' | 'other';
+export type ReceiptSource = 'scan' | 'file' | 'email' | 'manual' | 'import';
+
+/** Položka nákupu. `price` je cena za celý řádek (množství × cena za kus); sleva je záporná. */
+export interface ReceiptItem {
+  id: ID;
+  name: string;
+  qty: number;
+  price: number;
+  /** Kategorie položky (scope 'receipt'); prázdná = kategorie účtenky. */
+  categoryId?: ID | null;
+}
+
+export interface Receipt extends BaseRecord {
+  /** Obchod / prodejce. */
+  title: string;
+  folder: ReceiptFolder;
+  date: string; // YYYY-MM-DD
+  amount: number;
+  currency: string;
+  categoryId?: ID | null;
+  paymentMethod?: ReceiptPayment;
+  description?: string;
+  invoiceNumber?: string;
+  ico?: string;
+  warrantyUntil?: string;
+  memberId?: ID | null;
+  assetId?: ID | null;
+  items: ReceiptItem[];
+  note?: string;
+  attachments: ID[];
+  source?: ReceiptSource;
+  /** Výdaj ve financích vytvořený z této účtenky. */
+  transactionId?: ID | null;
+}
+
 export interface EventRecord extends BaseRecord {
   title: string;
   date: string;
@@ -279,6 +316,7 @@ export type EntityName =
   | 'trips'
   | 'events'
   | 'inbox'
+  | 'receipts'
   | 'categories';
 
 export type CustomFieldEntity = 'transactions' | 'assets' | 'documents' | 'members' | 'trips';

@@ -12,7 +12,7 @@ import { Button, Card, EmptyState, Field, Group, IconTile, Input, PageHeader, Ro
 import { Attachments, FileThumb, useUploader } from '../../components/Attachments';
 import { ListToolbar, RecordMenu } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
-import { NAV } from '../../layout/nav';
+import { navItem } from '../../layout/nav';
 import { TransactionForm } from '../finance/forms';
 import { DocumentForm } from '../documents/DocumentForm';
 import { memberName } from '../../components/pickers';
@@ -154,7 +154,7 @@ export default function InboxPage() {
 
   return (
     <>
-      <PageHeader title={label(NAV[6])} subtitle="Rychle uložte cokoliv a zařaďte to později"
+      <PageHeader title={label(navItem('inbox'))} subtitle="Rychle uložte cokoliv a zařaďte to později"
         actions={<>
           <Button size="sm" icon={<Camera size={15} />} onClick={() => camera.current?.click()} className="sm:hidden">Foto</Button>
           <Button size="sm" variant="primary" icon={<Upload size={15} />} onClick={() => input.current?.click()}>Soubory</Button>

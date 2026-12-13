@@ -15,7 +15,7 @@ import { categoryPath, categoryTree, memberName } from '../../components/pickers
 import { FilterSelect, ListToolbar, RecordMenu } from '../../components/records';
 import { useUploader } from '../../components/Attachments';
 import { useNavLabels } from '../../layout/AppShell';
-import { NAV } from '../../layout/nav';
+import { navItem } from '../../layout/nav';
 import { DocumentForm } from './DocumentForm';
 import { ExpiryBadge, expiryState } from './shared';
 
@@ -126,7 +126,7 @@ export default function DocumentsPage() {
 
   return (
     <>
-      <PageHeader title={label(NAV[3])}
+      <PageHeader title={label(navItem('documents'))}
         actions={<>
           <Button size="sm" icon={<Upload size={15} />} onClick={() => fileInput.current?.click()} disabled={busy} className="hidden sm:inline-flex">Nahrát</Button>
           <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setEditing({ categoryId: folder && !folder.startsWith('_') ? folder : null })}>Nový</Button>

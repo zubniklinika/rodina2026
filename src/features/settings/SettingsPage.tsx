@@ -68,6 +68,7 @@ function CategoriesSection() {
         <Row title="Kategorie financí" icon={<Tag size={18} className="text-success" />} onClick={() => setOpen('finance')} />
         <Row title="Kategorie majetku" icon={<Tag size={18} className="text-[#5856d6]" />} onClick={() => setOpen('asset')} />
         <Row title="Složky dokumentů" icon={<FolderTree size={18} className="text-warning" />} onClick={() => setOpen('document')} />
+        <Row title="Kategorie účtenek" icon={<Tag size={18} className="text-[#ff9f0a]" />} onClick={() => setOpen('receipt')} />
       </Group>
       {open && <CategoryManager scope={open} open onClose={() => setOpen(null)} />}
     </>

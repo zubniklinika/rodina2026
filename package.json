@@ -11,18 +11,23 @@
     "test": "vitest run",
     "test:e2e": "node scripts/e2e.mjs",
     "icons": "node scripts/icons.mjs",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "predev": "node scripts/copy-ocr.mjs",
+    "prebuild": "node scripts/copy-ocr.mjs"
   },
   "dependencies": {
+    "@tesseract.js-data/ces": "^1.0.0",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "fflate": "^0.8.4",
     "lucide-react": "^1.91.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

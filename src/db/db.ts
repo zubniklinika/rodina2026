@@ -1,9 +1,9 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
   Account, ActivityLog, Asset, Category, DocumentRecord, EventRecord, FileData, FileMeta,
-  InboxItem, Liability, Member, RecurringPayment, Setting, Transaction, Trip,
+  InboxItem, Liability, Member, Receipt, RecurringPayment, Setting, Transaction, Trip,
 } from './types';
-import { defaultCategories } from './seed';
+import { defaultCategories, receiptCategories } from './seed';
 
 /**
  * Verze schématu databáze. Při každé změně schématu:
@@ -12,7 +12,7 @@ import { defaultCategories } from './seed';
  *  3. přidej migraci záloh do `migrateBackup()` v lib/backup.ts.
  * Existující data se nikdy nemažou – Dexie provádí upgrade nad stávající DB.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const DB_NAME = 'rodina';
 
 export class RodinaDB extends Dexie {
@@ -27,6 +27,7 @@ export class RodinaDB extends Dexie {
   trips!: EntityTable<Trip, 'id'>;
   events!: EntityTable<EventRecord, 'id'>;
   inbox!: EntityTable<InboxItem, 'id'>;
+  receipts!: EntityTable<Receipt, 'id'>;
   files!: EntityTable<FileMeta, 'id'>;
   fileData!: EntityTable<FileData, 'id'>;
   activity!: Table<ActivityLog, number>;
@@ -52,6 +53,14 @@ export class RodinaDB extends Dexie {
       settings: 'key',
     });
 
+    // Verze 2: účtenky. Stávající data zůstávají, jen přibude tabulka a výchozí kategorie účtenek.
+    this.version(2).stores({
+      receipts: 'id, date, folder, categoryId, memberId, warrantyUntil, archived, updatedAt',
+    }).upgrade(async (tx) => {
+      const cats = tx.table('categories');
+      for (const c of receiptCategories()) if (!(await cats.get(c.id))) await cats.add(c);
+    });
+
     // Výchozí data při prvním vytvoření databáze.
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(defaultCategories());
@@ -64,6 +73,6 @@ export const db = new RodinaDB();
 /** Tabulky s uživatelskými daty, které se zálohují (kromě binárních dat souborů). */
 export const DATA_TABLES = [
   'members', 'categories', 'transactions', 'recurring', 'accounts', 'liabilities',
-  'assets', 'documents', 'trips', 'events', 'inbox', 'files', 'activity', 'settings',
+  'assets', 'documents', 'trips', 'events', 'inbox', 'receipts', 'files', 'activity', 'settings',
 ] as const;
 export type DataTable = (typeof DATA_TABLES)[number];

@@ -47,5 +47,27 @@ export function defaultCategories(): Category[] {
     cat('doc-health', 'document', 'Zdravotní dokumenty', '#ff2d55', 8),
     cat('doc-school', 'document', 'Škola a vzdělávání', '#ffcc00', 9),
     cat('doc-other', 'document', 'Ostatní dokumenty', '#8e8e93', 10),
+    ...receiptCategories(),
+  ];
+}
+
+/** Kategorie účtenek – id používá i automatické třídění položek (features/receipts/parse.ts). */
+export function receiptCategories(): Category[] {
+  return [
+    cat('rcp-groceries', 'receipt', 'Potraviny a nápoje', '#34c759', 1),
+    cat('rcp-drugstore', 'receipt', 'Drogerie a kosmetika', '#ff9f0a', 2),
+    cat('rcp-household', 'receipt', 'Domácnost', '#ff9500', 3),
+    cat('rcp-restaurant', 'receipt', 'Restaurace a kavárny', '#ff6482', 4),
+    cat('rcp-health', 'receipt', 'Zdraví a lékárna', '#ff2d55', 5),
+    cat('rcp-children', 'receipt', 'Děti', '#32ade6', 6),
+    cat('rcp-clothing', 'receipt', 'Oblečení a obuv', '#af52de', 7),
+    cat('rcp-electronics', 'receipt', 'Elektronika', '#007aff', 8),
+    cat('rcp-furniture', 'receipt', 'Nábytek a bydlení', '#a2845e', 9),
+    cat('rcp-car', 'receipt', 'Auto a pohonné hmoty', '#5856d6', 10),
+    cat('rcp-construction', 'receipt', 'Stavba a opravy', '#c98a00', 11),
+    cat('rcp-garden', 'receipt', 'Zahrada', '#00a79d', 12),
+    cat('rcp-leisure', 'receipt', 'Volný čas a sport', '#ff3b30', 13),
+    cat('rcp-services', 'receipt', 'Služby a doprava', '#8e8e93', 14),
+    cat('rcp-other', 'receipt', 'Ostatní', '#636366', 15),
   ];
 }

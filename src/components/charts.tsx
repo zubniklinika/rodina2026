@@ -154,3 +154,27 @@ export function ValueHistoryChart({ data, height = 180 }: { data: { date: string
     </div>
   );
 }
+
+export interface SpendPoint { label: string; fullLabel: string; value: number }
+
+/** Jedna řada (útrata po měsících) – sloupcový graf v barvě výdajů. */
+export function SpendingChart({ data, height = 200, label = 'Utraceno' }: { data: SpendPoint[]; height?: number; label?: string }) {
+  const c = useChartColors();
+  return (
+    <div style={{ height }} role="img" aria-label={`${label} po měsících`}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} barCategoryGap="28%" margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={c.grid} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: c.axis, fontSize: 12 }} interval="preserveStartEnd" />
+          <YAxis tickFormatter={compact} tickLine={false} axisLine={false} tick={{ fill: c.axis, fontSize: 12 }} width={64} />
+          <Tooltip cursor={{ fill: c.grid }} content={({ active, payload }) => {
+            if (!active || !payload?.length) return null;
+            const p = payload[0].payload as SpendPoint;
+            return <TooltipBox title={p.fullLabel} rows={[{ label, value: money(p.value), color: c.expense }]} />;
+          }} />
+          <Bar dataKey="value" name={label} fill={c.expense} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

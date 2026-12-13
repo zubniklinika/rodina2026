@@ -44,6 +44,16 @@ export default defineConfig({
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Čtení účtenek (OCR, ~10 MB) a PDF se neukládá předem – stáhne se při prvním použití a pak funguje offline.
+        globIgnores: ['ocr/**'],
+        runtimeCaching: [
+          {
+            // Pozor: funkce se přenáší do service workeru jako text – proto jen regulární výraz bez proměnných.
+            urlPattern: /\/ocr\/|pdf\.worker[^/]*\.mjs$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'rodina-ocr', expiration: { maxEntries: 20 } },
+          },
+        ],
       },
     }),
   ],

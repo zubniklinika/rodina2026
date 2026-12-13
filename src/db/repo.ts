@@ -14,6 +14,7 @@ export const ENTITY_LABELS: Record<EntityName, string> = {
   trips: 'Cesta',
   events: 'Termín',
   inbox: 'Centrální příjem',
+  receipts: 'Účtenka',
   categories: 'Kategorie',
 };
 
@@ -85,7 +86,7 @@ export async function duplicateRecord<T extends BaseRecord>(name: EntityName, id
   else if (typeof copy.name === 'string') copy.name = `${copy.name} (kopie)`;
   else if (typeof copy.firstName === 'string') copy.firstName = `${copy.firstName} (kopie)`;
   // Vnořené položky (rezervace, itinerář…) dostanou nová ID.
-  for (const key of ['bookings', 'itinerary', 'expenses', 'contacts', 'valuations']) {
+  for (const key of ['bookings', 'itinerary', 'expenses', 'contacts', 'valuations', 'items']) {
     const arr = copy[key];
     if (Array.isArray(arr)) copy[key] = arr.map((x) => ({ ...x, id: uid() }));
   }
@@ -110,7 +111,7 @@ export async function deleteRecord(name: EntityName, id: ID) {
   const r = await table(name).get(id);
   if (!r) return;
   const refs = fileRefsOf(name, r as never);
-  const names = Array.from(new Set([name, 'activity', 'transactions', 'recurring', 'trips', 'events', 'categories', 'documents', 'assets']));
+  const names = Array.from(new Set([name, 'activity', 'transactions', 'recurring', 'trips', 'events', 'categories', 'documents', 'assets', 'receipts']));
   await db.transaction('rw', names, async () => {
     await table(name).delete(id);
     await log('delete', name, recordLabel(r as never), id);
@@ -125,6 +126,7 @@ async function cleanupReferences(name: EntityName, id: ID) {
     await db.transactions.where('memberId').equals(id).modify({ memberId: null });
     await db.recurring.where('memberId').equals(id).modify({ memberId: null });
     await db.events.where('memberId').equals(id).modify({ memberId: null });
+    await db.receipts.where('memberId').equals(id).modify({ memberId: null });
     await db.documents.where('memberIds').equals(id).modify((d) => { d.memberIds = d.memberIds.filter((m) => m !== id); });
     await db.trips.where('memberIds').equals(id).modify((t) => { t.memberIds = t.memberIds.filter((m) => m !== id); });
     await db.assets.toCollection().modify((a) => {
@@ -137,11 +139,21 @@ async function cleanupReferences(name: EntityName, id: ID) {
     await db.recurring.where('categoryId').equals(id).modify({ categoryId: null });
     await db.documents.where('categoryId').equals(id).modify({ categoryId: null });
     await db.assets.where('categoryId').equals(id).modify({ categoryId: null });
+    await db.receipts.toCollection().modify((r) => {
+      if (r.categoryId === id) r.categoryId = null;
+      r.items?.forEach((it) => { if (it.categoryId === id) it.categoryId = null; });
+    });
     await db.categories.where('parentId').equals(id).modify({ parentId: null });
   }
   if (name === 'accounts') {
     await db.transactions.where('accountId').equals(id).modify({ accountId: null });
     await db.recurring.where('accountId').equals(id).modify({ accountId: null });
+  }
+  if (name === 'transactions') {
+    await db.receipts.toCollection().modify((r) => { if (r.transactionId === id) r.transactionId = null; });
+  }
+  if (name === 'assets') {
+    await db.receipts.toCollection().modify((r) => { if (r.assetId === id) r.assetId = null; });
   }
   if (name === 'recurring') {
     await db.transactions.where('recurringId').equals(id).modify({ recurringId: null });
@@ -162,7 +174,7 @@ export function fileRefsOf(_name: EntityName | string, r: Record<string, unknown
   return out;
 }
 
-const FILE_TABLES: EntityName[] = ['members', 'transactions', 'recurring', 'accounts', 'liabilities', 'assets', 'documents', 'trips', 'inbox'];
+const FILE_TABLES: EntityName[] = ['members', 'transactions', 'recurring', 'accounts', 'liabilities', 'assets', 'documents', 'trips', 'inbox', 'receipts'];
 
 export async function allReferencedFileIds(): Promise<Set<ID>> {
   const set = new Set<ID>();

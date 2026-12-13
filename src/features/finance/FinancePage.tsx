@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Menu, PageHeader, Segmented } from '../../ui';
 import { useNavLabels } from '../../layout/AppShell';
-import { NAV } from '../../layout/nav';
+import { navItem } from '../../layout/nav';
 import { FinanceOverview } from './Overview';
 import { TransactionsTab } from './Transactions';
 import { RecurringTab } from './Recurring';
@@ -28,7 +28,7 @@ export default function FinancePage() {
 
   return (
     <>
-      <PageHeader title={label(NAV[1])}
+      <PageHeader title={label(navItem('finance'))}
         actions={
           <Menu trigger={(p) => <Button variant="primary" size="sm" icon={<Plus size={16} />} {...p}>Přidat</Button>}
             items={[

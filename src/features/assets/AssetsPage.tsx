@@ -11,7 +11,7 @@ import { StructureChart } from '../../components/charts';
 import { MemberStack } from '../../components/pickers';
 import { FilterSelect, ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
-import { NAV } from '../../layout/nav';
+import { navItem } from '../../layout/nav';
 import { AssetForm } from './AssetForm';
 import { ASSET_TYPES } from './shared';
 
@@ -38,7 +38,7 @@ export default function AssetsPage() {
 
   return (
     <>
-      <PageHeader title={label(NAV[2])} subtitle="Významný rodinný majetek"
+      <PageHeader title={label(navItem('assets'))} subtitle="Významný rodinný majetek"
         actions={<Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Přidat</Button>} />
 
       {active.length > 0 && (

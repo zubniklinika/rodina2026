@@ -1,5 +1,6 @@
 import { strToU8, strFromU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { db, DATA_TABLES, SCHEMA_VERSION, type DataTable } from '../db/db';
+import { receiptCategories } from '../db/seed';
 import type { FileMeta } from '../db/types';
 import { allReferencedFileIds, log } from '../db/repo';
 import { nowIso } from './id';
@@ -241,7 +242,8 @@ export async function readBackup(input: Blob | Uint8Array, password?: string): P
 
   for (const t of DATA_TABLES) {
     const expected = manifest.counts?.[t];
-    if (expected !== undefined && expected !== data[t].length) problems.push(`Nesouhlasí počet záznamů v tabulce ${t}.`);
+    const raw = parsed.tables?.[t];
+    if (expected !== undefined && Array.isArray(raw) && expected !== raw.length) problems.push(`Nesouhlasí počet záznamů v tabulce ${t}.`);
   }
 
   return { manifest, data, fileBlobs, problems, encrypted };
@@ -250,10 +252,12 @@ export async function readBackup(input: Blob | Uint8Array, password?: string): P
 /** Migrace dat zálohy ze starší verze schématu na aktuální. */
 export function migrateBackup(tables: Partial<BackupData>, fromVersion: number): BackupData {
   const out = {} as BackupData;
-  for (const t of DATA_TABLES) out[t] = Array.isArray(tables[t]) ? (tables[t] as Record<string, unknown>[]) : [];
-  // Příklad budoucí migrace:
-  // if (fromVersion < 2) out.documents.forEach((d) => { d.tags ??= []; });
-  void fromVersion;
+  for (const t of DATA_TABLES) out[t] = Array.isArray(tables[t]) ? [...(tables[t] as Record<string, unknown>[])] : [];
+  // Verze 1 → 2: přibyly účtenky (tabulka receipts je ve starší záloze prázdná) a jejich výchozí kategorie.
+  if (fromVersion < 2) {
+    const have = new Set(out.categories.map((c) => c.id));
+    for (const c of receiptCategories()) if (!have.has(c.id)) out.categories.push(c as unknown as Record<string, unknown>);
+  }
   return out;
 }
 

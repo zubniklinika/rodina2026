@@ -10,3 +10,4 @@ rodina-zaloha-*.zip
 backups/
 rodina-zdrojovy-kod.zip
 *.tsbuildinfo
+public/ocr/

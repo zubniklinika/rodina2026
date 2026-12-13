@@ -7,7 +7,7 @@ import { useCategories } from '../lib/hooks';
 import { Button, ColorPicker, Dot, Field, IconButton, Input, PALETTE, Select, Sheet, useConfirm, useToast } from '../ui';
 import { categoryTree } from './pickers';
 
-const SCOPE_TITLE: Record<CategoryScope, string> = { finance: 'Kategorie financí', asset: 'Kategorie majetku', document: 'Složky dokumentů' };
+const SCOPE_TITLE: Record<CategoryScope, string> = { finance: 'Kategorie financí', asset: 'Kategorie majetku', document: 'Složky dokumentů', receipt: 'Kategorie účtenek' };
 
 interface Draft { id?: string; name: string; color: string; parentId: string | null; direction?: Category['direction'] }
 
@@ -81,6 +81,7 @@ export function CategoryManager({ scope, open, onClose }: { scope: CategoryScope
   const usage = async (id: string) => {
     if (scope === 'finance') return (await db.transactions.where('categoryId').equals(id).count()) + (await db.recurring.where('categoryId').equals(id).count());
     if (scope === 'asset') return db.assets.where('categoryId').equals(id).count();
+    if (scope === 'receipt') return db.receipts.filter((r) => r.categoryId === id || r.items.some((i) => i.categoryId === id)).count();
     return db.documents.where('categoryId').equals(id).count();
   };
 

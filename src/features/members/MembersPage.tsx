@@ -10,7 +10,7 @@ import { Button, Card, EmptyState, PageHeader } from '../../ui';
 import { MemberAvatar } from '../../components/pickers';
 import { ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
-import { NAV } from '../../layout/nav';
+import { navItem } from '../../layout/nav';
 import { MemberForm, emptyMember } from './MemberForm';
 
 export default function MembersPage() {
@@ -31,7 +31,7 @@ export default function MembersPage() {
 
   return (
     <>
-      <PageHeader title={label(NAV[5])} subtitle={all ? `${all.filter((m) => !m.archived).length} členů` : undefined}
+      <PageHeader title={label(navItem('members'))} subtitle={all ? `${all.filter((m) => !m.archived).length} členů` : undefined}
         actions={<Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Přidat</Button>} />
       <ListToolbar query={q} onQuery={setQ} sort={sort} onSort={setSort} showArchived={archived} onShowArchived={setArchived}
         sortOptions={[{ value: 'created', label: 'Pořadí přidání' }, { value: 'name', label: 'Jméno' }, { value: 'age', label: 'Věk' }]} />

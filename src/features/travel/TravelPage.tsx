@@ -10,7 +10,7 @@ import { Badge, Button, Card, EmptyState, PageHeader, SectionTitle } from '../..
 import { MemberStack } from '../../components/pickers';
 import { FilterSelect, ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
-import { NAV } from '../../layout/nav';
+import { navItem } from '../../layout/nav';
 import { TripForm } from './TripForm';
 import { tripCost, tripDays, tripPhase, type TripPhase } from './shared';
 
@@ -60,7 +60,7 @@ export default function TravelPage() {
 
   return (
     <>
-      <PageHeader title={label(NAV[4])} actions={<Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Nová cesta</Button>} />
+      <PageHeader title={label(navItem('travel'))} actions={<Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Nová cesta</Button>} />
       <ListToolbar query={q} onQuery={setQ} sort={sort} onSort={setSort} showArchived={archived} onShowArchived={setArchived} placeholder="Hledat cesty"
         sortOptions={[{ value: 'date', label: 'Datum' }, { value: 'name', label: 'Název' }, { value: 'cost', label: 'Náklady' }]}>
         <FilterSelect label="Období" value={phase} onChange={setPhase}>
