@@ -1,0 +1,69 @@
+import Dexie, { type EntityTable, type Table } from 'dexie';
+import type {
+  Account, ActivityLog, Asset, Category, DocumentRecord, EventRecord, FileData, FileMeta,
+  InboxItem, Liability, Member, RecurringPayment, Setting, Transaction, Trip,
+} from './types';
+import { defaultCategories } from './seed';
+
+/**
+ * Verze schématu databáze. Při každé změně schématu:
+ *  1. zvyš SCHEMA_VERSION,
+ *  2. přidej nový `this.version(n).stores(...)` s `.upgrade()` migrací,
+ *  3. přidej migraci záloh do `migrateBackup()` v lib/backup.ts.
+ * Existující data se nikdy nemažou – Dexie provádí upgrade nad stávající DB.
+ */
+export const SCHEMA_VERSION = 1;
+export const DB_NAME = 'rodina';
+
+export class RodinaDB extends Dexie {
+  members!: EntityTable<Member, 'id'>;
+  categories!: EntityTable<Category, 'id'>;
+  transactions!: EntityTable<Transaction, 'id'>;
+  recurring!: EntityTable<RecurringPayment, 'id'>;
+  accounts!: EntityTable<Account, 'id'>;
+  liabilities!: EntityTable<Liability, 'id'>;
+  assets!: EntityTable<Asset, 'id'>;
+  documents!: EntityTable<DocumentRecord, 'id'>;
+  trips!: EntityTable<Trip, 'id'>;
+  events!: EntityTable<EventRecord, 'id'>;
+  inbox!: EntityTable<InboxItem, 'id'>;
+  files!: EntityTable<FileMeta, 'id'>;
+  fileData!: EntityTable<FileData, 'id'>;
+  activity!: Table<ActivityLog, number>;
+  settings!: EntityTable<Setting, 'key'>;
+
+  constructor(name = DB_NAME) {
+    super(name);
+    this.version(1).stores({
+      members: 'id, lastName, archived, updatedAt',
+      categories: 'id, scope, parentId, archived, order',
+      transactions: 'id, date, direction, categoryId, memberId, accountId, recurringId, archived, updatedAt',
+      recurring: 'id, nextDate, direction, categoryId, memberId, active, archived',
+      accounts: 'id, type, archived',
+      liabilities: 'id, type, archived',
+      assets: 'id, type, categoryId, archived, updatedAt',
+      documents: 'id, categoryId, expiryDate, archived, updatedAt, createdAt, *memberIds',
+      trips: 'id, startDate, endDate, archived, *memberIds',
+      events: 'id, date, memberId, archived',
+      inbox: 'id, status, createdAt, archived',
+      files: 'id, createdAt',
+      fileData: 'id',
+      activity: '++id, ts, entity',
+      settings: 'key',
+    });
+
+    // Výchozí data při prvním vytvoření databáze.
+    this.on('populate', (tx) => {
+      tx.table('categories').bulkAdd(defaultCategories());
+    });
+  }
+}
+
+export const db = new RodinaDB();
+
+/** Tabulky s uživatelskými daty, které se zálohují (kromě binárních dat souborů). */
+export const DATA_TABLES = [
+  'members', 'categories', 'transactions', 'recurring', 'accounts', 'liabilities',
+  'assets', 'documents', 'trips', 'events', 'inbox', 'files', 'activity', 'settings',
+] as const;
+export type DataTable = (typeof DATA_TABLES)[number];

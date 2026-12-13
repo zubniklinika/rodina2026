@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b9bff"/>
+      <stop offset="1" stop-color="#0062e0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="114" fill="url(#g)"/>
+  <!-- střecha domu -->
+  <path d="M256 104 92 236a14 14 0 0 0 8.8 25H128v124a24 24 0 0 0 24 24h208a24 24 0 0 0 24-24V261h27.2a14 14 0 0 0 8.8-25Z" fill="#fff" opacity=".95"/>
+  <!-- rodina: tři postavy -->
+  <g fill="#0a6cf0" stroke="#f4f8ff" stroke-width="10" paint-order="stroke">
+    <circle cx="190" cy="252" r="27"/>
+    <path d="M140 386v-34a50 50 0 0 1 100 0v34Z"/>
+    <circle cx="322" cy="252" r="27"/>
+    <path d="M272 386v-34a50 50 0 0 1 100 0v34Z"/>
+    <circle cx="256" cy="300" r="21"/>
+    <path d="M218 386v-20a38 38 0 0 1 76 0v20Z"/>
+  </g>
+</svg>

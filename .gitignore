@@ -1,0 +1,12 @@
+node_modules
+dist
+*.local
+.DS_Store
+coverage
+test-results
+# Nikdy necommitovat rodinná data ani zálohy
+*.rodina.zip
+rodina-zaloha-*.zip
+backups/
+rodina-zdrojovy-kod.zip
+*.tsbuildinfo
