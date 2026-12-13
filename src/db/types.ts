@@ -197,9 +197,67 @@ export interface TripContact {
   note?: string;
 }
 
+export type TripKind = 'summer' | 'ski' | 'xc' | 'other';
+export type TripTransport = 'car' | 'plane' | 'other';
+
+/** Místo s polohou (destinace nebo místo odjezdu). */
+export interface TripPlace {
+  name: string;
+  country?: string;
+  countryCode?: string; // ISO 3166-1 alpha-2, velká písmena
+  admin1?: string;
+  lat: number;
+  lon: number;
+  elevation?: number;
+}
+
+/** Odhad trasy autem: délka, čas a kilometry v jednotlivých zemích. */
+export interface TripRoute {
+  km: number;
+  hours: number;
+  source: 'route' | 'estimate';
+  countries: { code: string; km: number }[];
+  /** Zjednodušená linie trasy [lat, lon] pro náhled mapy. */
+  line?: [number, number][];
+  /** Otisk vstupů, ze kterých byla trasa spočítána. */
+  sig: string;
+  computedAt: string;
+}
+
+/** Dálniční poplatek (známka, mýto podle km, úsekové mýto). Částka v Kč. */
+export interface TripToll {
+  id: ID;
+  key: string;
+  countryCode?: string;
+  kind: 'vignette' | 'distance' | 'section' | 'manual';
+  title: string;
+  detail?: string;
+  amount: number;
+  included: boolean;
+  url?: string;
+}
+
+export interface TripTask {
+  id: ID;
+  text: string;
+  group: 'arrange' | 'pack';
+  done: boolean;
+  /** Automaticky navržená položka (klíč šablony); vlastní položky klíč nemají. */
+  key?: string;
+  url?: string;
+}
+
 export interface Trip extends BaseRecord {
   title: string;
   destination: string;
+  kind?: TripKind;
+  transportMode?: TripTransport;
+  place?: TripPlace;
+  origin?: TripPlace;
+  accommodationUrl?: string;
+  route?: TripRoute;
+  tolls?: TripToll[];
+  checklist?: TripTask[];
   startDate: string;
   endDate: string;
   memberIds: ID[];

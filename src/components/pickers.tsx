@@ -33,7 +33,8 @@ export function MemberStack({ members, max = 4, size = 26 }: { members: (Member 
 export function MemberPicker({ value, onChange, label = 'Členové rodiny' }: { value: ID[]; onChange: (ids: ID[]) => void; label?: string }) {
   const members = useMembers();
   return (
-    <Field label={label}>
+    <div role="group" aria-label={label}>
+      <span className="mb-1 block px-1 text-[13px] font-medium text-secondary">{label}</span>
       {members.length === 0 ? (
         <p className="px-1 text-[14px] text-tertiary">Nejprve přidejte členy rodiny v sekci Členové rodiny.</p>
       ) : (
@@ -52,7 +53,7 @@ export function MemberPicker({ value, onChange, label = 'Členové rodiny' }: { 
           })}
         </div>
       )}
-    </Field>
+    </div>
   );
 }
 

@@ -12,6 +12,8 @@ import { FilterSelect, ListToolbar } from '../../components/records';
 import { useNavLabels } from '../../layout/AppShell';
 import { navItem } from '../../layout/nav';
 import { TripForm } from './TripForm';
+import { flag } from './geo';
+import { KIND_LABEL } from './prep';
 import { tripCost, tripDays, tripPhase, type TripPhase } from './shared';
 
 export function TripCard({ t, onClick }: { t: Trip; onClick: () => void }) {
@@ -24,7 +26,7 @@ export function TripCard({ t, onClick }: { t: Trip; onClick: () => void }) {
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold">{t.title}</p>
-          <p className="flex items-center gap-1 truncate text-[14px] text-secondary"><MapPin size={13} />{t.destination}</p>
+          <p className="flex items-center gap-1 truncate text-[14px] text-secondary"><MapPin size={13} />{t.place ? `${flag(t.place.countryCode)} ` : ''}{t.destination}{t.kind && t.kind !== 'other' ? ` · ${KIND_LABEL[t.kind]}` : ''}</p>
         </div>
         {phase === 'current' && <Badge color="#34c759">Probíhá</Badge>}
         {phase === 'upcoming' && <Badge color="#007aff">za {until} d</Badge>}

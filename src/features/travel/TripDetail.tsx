@@ -1,19 +1,26 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Calendar, ChevronLeft, Clock, Mail, MapPin, Phone, Plus } from 'lucide-react';
+import { Calendar, Check, ChevronLeft, Clock, ExternalLink, Globe, Loader2, Mail, MapPin, Phone, Plus, RefreshCw, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import { deleteFilesIfUnreferenced, updateRecord, updateWithFiles } from '../../db/repo';
-import type { Booking, BookingType, ItineraryItem, Trip, TripContact, TripExpense } from '../../db/types';
+import type { Booking, BookingType, ItineraryItem, Member, Trip, TripContact, TripExpense, TripTask, TripToll } from '../../db/types';
 import { date, dateLong, daysUntil, money } from '../../lib/format';
 import { uid } from '../../lib/id';
 import { useMemberMap } from '../../lib/hooks';
-import { Badge, Button, Card, EmptyState, Field, FormGrid, Group, Input, KV, MoneyInput, PageHeader, ProgressBar, Row, Segmented, Select, Sheet, Stat, TextArea, useConfirm } from '../../ui';
+import { Badge, Banner, Button, Card, EmptyState, Field, FormGrid, Group, Input, KV, MoneyInput, PageHeader, ProgressBar, Row, Segmented, Select, Sheet, Stat, TextArea, useConfirm, usePrompt } from '../../ui';
 import { Attachments, Photos } from '../../components/Attachments';
 import { CustomFieldRows, MemberAvatar, MemberSelect, memberName } from '../../components/pickers';
 import { RecordMenu, useBack } from '../../components/records';
 import { TripForm } from './TripForm';
 import { BOOKING_TYPES, tripCost, tripDays, tripPhase } from './shared';
+import { countryName, flag } from './geo';
+import { MapPreview } from './MapPreview';
+import { KIND_LABEL, TRANSPORT_LABEL } from './prep';
+import { syncTrip, useTripSyncing } from './sync';
+import { PRICES_YEAR, tollsTotal } from './tolls';
+import { TravelDocs } from './TravelDocs';
+import { WeatherCard } from './WeatherCard';
 
 type ArrayKey = 'bookings' | 'itinerary' | 'expenses' | 'contacts';
 
@@ -51,7 +58,9 @@ export default function TripDetail() {
   const t = useLiveQuery(() => db.trips.get(id), [id]);
   const members = useMemberMap();
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<'plan' | 'bookings' | 'costs' | 'files'>('plan');
+  const [tab, setTab] = useState<'plan' | 'prep' | 'bookings' | 'costs' | 'files'>('plan');
+  const syncing = useTripSyncing(id);
+  const prompt = usePrompt();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [item, setItem] = useState<ItineraryItem | null>(null);
   const [expense, setExpense] = useState<TripExpense | null>(null);
@@ -74,6 +83,28 @@ export default function TripDetail() {
     if (removed?.attachments?.length) await deleteFilesIfUnreferenced(removed.attachments);
   };
 
+  const tripMembers = t.memberIds.map((m) => members.get(m)).filter(Boolean) as Member[];
+  const checklist = t.checklist ?? [];
+  const done = checklist.filter((c) => c.done).length;
+  const isCar = t.transportMode === 'car';
+  const tolls = isCar ? t.tolls ?? [] : [];
+  const setTask = (taskId: string, p: Partial<TripTask>) => updateRecord<Trip>('trips', t.id, { checklist: checklist.map((c) => (c.id === taskId ? { ...c, ...p } : c)) });
+  const addTask = async (group: TripTask['group']) => {
+    const text = await prompt({ title: group === 'arrange' ? 'Co zařídit' : 'Co sbalit', placeholder: 'např. Vyzvednout klíče', confirmLabel: 'Přidat' });
+    if (text?.trim()) await updateRecord<Trip>('trips', t.id, { checklist: [...checklist, { id: uid(), text: text.trim(), group, done: false }] });
+  };
+  const setToll = async (tollId: string, p: Partial<TripToll>) => {
+    await updateRecord<Trip>('trips', t.id, { tolls: tolls.map((x) => (x.id === tollId ? { ...x, ...p } : x)) });
+    void syncTrip(t.id);
+  };
+  const addToll = async () => {
+    const title = await prompt({ title: 'Poplatek', placeholder: 'např. Trajekt, tunel, parkování', confirmLabel: 'Další' });
+    if (!title?.trim()) return;
+    const amount = Number((await prompt({ title: 'Částka v Kč', placeholder: '0', confirmLabel: 'Přidat' }))?.replace(/\s/g, '').replace(',', '.'));
+    if (!(amount > 0)) return;
+    await updateRecord<Trip>('trips', t.id, { tolls: [...tolls, { id: uid(), key: 'manual:' + uid(), kind: 'manual', title: title.trim(), amount: Math.round(amount), included: true }] });
+  };
+
   const phase = tripPhase(t);
   const cost = tripCost(t);
   const until = daysUntil(t.startDate) ?? 0;
@@ -85,10 +116,11 @@ export default function TripDetail() {
     <>
       <PageHeader title={t.title}
         subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="flex items-center gap-1"><MapPin size={14} />{t.destination}</span>
+          <span className="flex items-center gap-1"><MapPin size={14} />{t.place ? flag(t.place.countryCode) + ' ' : ''}{t.destination}</span>
           <span className="flex items-center gap-1"><Calendar size={14} />{date(t.startDate)} – {date(t.endDate)} ({tripDays(t)} d)</span>
           {phase === 'current' && <Badge color="#34c759">Probíhá</Badge>}
           {phase === 'upcoming' && <Badge color="#007aff">Odjezd za {until} d</Badge>}
+          {t.kind && t.kind !== 'other' && <Badge color={t.kind === 'summer' ? '#ff9500' : '#5ac8fa'}>{KIND_LABEL[t.kind]}</Badge>}
           {t.archived ? <Badge>Archivováno</Badge> : null}
         </span>}
         back={<Button variant="plain" icon={<ChevronLeft size={20} />} onClick={back}>Cestování</Button>}
@@ -109,11 +141,23 @@ export default function TripDetail() {
       </Card>
 
       <Segmented className="mb-5 w-full sm:w-auto" value={tab} onChange={setTab}
-        options={[{ value: 'plan', label: 'Plán' }, { value: 'bookings', label: `Rezervace (${t.bookings.length})` }, { value: 'costs', label: 'Náklady' }, { value: 'files', label: 'Fotky a dokumenty' }]} />
+        options={[{ value: 'plan', label: 'Plán' }, { value: 'prep', label: checklist.length ? `Příprava ${done}/${checklist.length}` : 'Příprava' }, { value: 'bookings', label: `Rezervace (${t.bookings.length})` }, { value: 'costs', label: 'Náklady' }, { value: 'files', label: 'Fotky a dokumenty' }]} />
+
+      {!t.place && t.destination && (
+        <Banner tone="info" action={<Button size="sm" onClick={() => setEditing(true)}>Upřesnit</Button>}>
+          Vyberte destinaci ze seznamu míst – zobrazí se mapa, počasí a u cesty autem i dálniční poplatky.
+        </Banner>
+      )}
 
       {tab === 'plan' && (
-        <div className="grid gap-x-6 lg:grid-cols-2 animate-fade">
+        <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2 animate-fade [&>*]:min-w-0">
           <div>
+            {t.place && (
+              <div className="mb-6 space-y-4">
+                <MapPreview place={t.place} origin={isCar ? t.origin : undefined} line={t.route?.line} showRoute={isCar && !!t.origin} />
+                <WeatherCard trip={t} place={t.place} />
+              </div>
+            )}
             <Group title="Itinerář" action={<Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={() => setItem({ id: uid(), date: t.startDate, title: '' })}>Přidat</Button>}>
               {[...byDay.entries()].map(([d, items]) => (
                 <div key={d}>
@@ -129,12 +173,24 @@ export default function TripDetail() {
           </div>
           <div>
             <Group title="Základní informace">
-              <KV label="Doprava">{t.transport || '—'}</KV>
-              <KV label="Ubytování">{t.accommodation || '—'}</KV>
+              {t.kind && <KV label="Typ cesty">{KIND_LABEL[t.kind]}</KV>}
+              <KV label="Doprava">{t.transportMode && t.transportMode !== 'other' ? TRANSPORT_LABEL[t.transportMode] : t.transport || '—'}{isCar && t.origin ? ` · odjezd ${t.origin.name}` : ''}</KV>
+              {isCar && (syncing ? <KV label="Trasa"><span className="flex items-center gap-1.5 text-secondary"><Loader2 size={14} className="animate-spin" />Počítám trasu…</span></KV>
+                : t.route ? <>
+                  <KV label="Trasa">{t.route.source === 'estimate' ? 'cca ' : ''}{t.route.km.toLocaleString('cs-CZ')} km · {Math.floor(t.route.hours)} h {Math.round((t.route.hours % 1) * 60)} min</KV>
+                  <KV label="Přes země">{t.route.countries.map((c) => `${flag(c.code)} ${countryName(c.code)}`).join(' → ')}</KV>
+                </> : null)}
+              {(t.accommodation || !t.accommodationUrl) && <KV label="Ubytování">{t.accommodation || '—'}</KV>}
+              {t.accommodationUrl && (
+                <a href={t.accommodationUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-3 text-[15px] text-accent hover:bg-fill-2">
+                  <Globe size={16} /><span className="min-w-0 flex-1 truncate">{t.accommodationUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</span><ExternalLink size={14} />
+                </a>
+              )}
               <KV label="Účastníci">{t.memberIds.map((m) => memberName(members.get(m))).join(', ') || '—'}</KV>
               <CustomFieldRows entity="trips" value={t.custom} />
               {t.note && <div className="whitespace-pre-line px-4 py-3 text-[15px]">{t.note}</div>}
             </Group>
+            {tripMembers.length > 0 && <div className="mb-6"><TravelDocs trip={t} members={tripMembers} /></div>}
             <Group title="Kontakty" action={<Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={() => setContact({ id: uid(), name: '' })}>Přidat</Button>}>
               {t.contacts.map((c) => (
                 <Row key={c.id} onClick={() => setContact(c)} title={c.name} subtitle={c.note}
@@ -146,6 +202,32 @@ export default function TripDetail() {
               {!t.contacts.length && <Row title="Hotel, průvodce, pojišťovna, ambasáda…" muted />}
             </Group>
           </div>
+        </div>
+      )}
+
+      {tab === 'prep' && (
+        <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2 animate-fade [&>*]:min-w-0">
+          {(['arrange', 'pack'] as const).map((g) => {
+            const items = checklist.filter((c) => c.group === g);
+            return (
+              <Group key={g} title={g === 'arrange' ? 'Zařídit' : 'Sbalit'}
+                action={<Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={() => addTask(g)}>Přidat</Button>}
+                footer={g === 'arrange' ? 'Návrhy se upraví podle typu cesty, dopravy, destinace a toho, kdo jede.' : undefined}>
+                {items.map((c) => (
+                  <div key={c.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <button type="button" role="checkbox" aria-checked={c.done} aria-label={c.text} onClick={() => setTask(c.id, { done: !c.done })}
+                      className={'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ' + (c.done ? 'border-success bg-success text-white' : 'border-tertiary')}>
+                      {c.done && <Check size={14} strokeWidth={3} />}
+                    </button>
+                    <span className={'min-w-0 flex-1 text-[15px] ' + (c.done ? 'text-tertiary line-through' : '')}>{c.text}</span>
+                    {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" className="rounded-full p-1.5 text-accent hover:bg-fill-2" aria-label="Otevřít odkaz"><ExternalLink size={15} /></a>}
+                    {!c.key && <button type="button" className="rounded-full p-1.5 text-tertiary hover:bg-fill-2" aria-label="Odebrat" onClick={() => updateRecord<Trip>('trips', t.id, { checklist: checklist.filter((x) => x.id !== c.id) })}><X size={15} /></button>}
+                  </div>
+                ))}
+                {!items.length && <Row title={syncing ? 'Připravuji seznam…' : 'Zatím prázdné'} muted onClick={() => syncTrip(t.id)} />}
+              </Group>
+            );
+          })}
         </div>
       )}
 
@@ -180,6 +262,32 @@ export default function TripDetail() {
             {t.bookings.filter((b) => b.cost).map((b) => <Row key={b.id} title={b.title} subtitle={BOOKING_TYPES[b.type].label} value={money(b.cost)} onClick={() => setBooking(b)} />)}
             {!t.bookings.some((b) => b.cost) && <Row title="Žádné ceny u rezervací" muted />}
           </Group>
+          {isCar && (
+            <Group title="Dálniční poplatky"
+              action={<span className="flex gap-1">
+                <Button size="sm" variant="plain" icon={syncing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} disabled={syncing || !t.place || !t.origin} onClick={() => syncTrip(t.id, { force: true })}>Přepočítat</Button>
+                <Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={addToll} aria-label="Přidat poplatek" />
+              </span>}
+              footer={`Cesta tam i zpět${t.route?.source === 'estimate' ? ', trasa odhadnutá bez internetu (přepočítejte online)' : ''}. Ceny ${PRICES_YEAR}, přepočet orientačním kurzem (1 € ≈ 24,3 Kč). Mýtné podle km je odhad. Známky kupujte jen na oficiálních e-shopech – odkazy u položek.`}>
+              {tolls.map((x) => (
+                <div key={x.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <button type="button" role="checkbox" aria-checked={x.included} aria-label={`Započítat: ${x.title}`} onClick={() => setToll(x.id, { included: !x.included })}
+                    className={'flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition ' + (x.included ? 'border-accent bg-accent text-white' : 'border-tertiary')}>
+                    {x.included && <Check size={14} strokeWidth={3} />}
+                  </button>
+                  <span className="min-w-0 flex-1">
+                    <span className={'block text-[15px] ' + (x.included ? '' : 'text-tertiary')}>{x.countryCode ? flag(x.countryCode) + ' ' : ''}{x.title}</span>
+                    {x.detail && <span className="block text-[12px] text-secondary">{x.detail}</span>}
+                  </span>
+                  {x.url && <a href={x.url} target="_blank" rel="noopener noreferrer" className="rounded-full p-1.5 text-accent hover:bg-fill-2" aria-label={`Koupit – ${x.title}`}><ExternalLink size={15} /></a>}
+                  <span className={'tabular text-[15px] ' + (x.included ? '' : 'text-tertiary line-through')}>{money(x.amount)}</span>
+                  {x.kind === 'manual' && <button type="button" className="rounded-full p-1.5 text-tertiary hover:bg-fill-2" aria-label="Odebrat" onClick={() => updateRecord<Trip>('trips', t.id, { tolls: tolls.filter((y) => y.id !== x.id) })}><X size={15} /></button>}
+                </div>
+              ))}
+              {!tolls.length && <Row title={syncing ? 'Počítám trasu a poplatky…' : !t.place || !t.origin ? 'Doplňte destinaci a místo odjezdu ze seznamu míst' : 'Na trase nejsou zpoplatněné dálnice'} muted />}
+              {tolls.length > 0 && <Row title="Celkem poplatky" value={money(tollsTotal(tolls))} />}
+            </Group>
+          )}
           <Group title="Další náklady" action={<Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={() => setExpense({ id: uid(), title: '', amount: 0, date: t.startDate })}>Přidat</Button>}>
             {t.expenses.map((e) => <Row key={e.id} title={e.title} subtitle={[e.date ? date(e.date) : null, memberName(members.get(e.memberId ?? ''))].filter(Boolean).join(' · ')} value={money(e.amount)} onClick={() => setExpense(e)} />)}
             {!t.expenses.length && <Row title="Jídlo, výlety, suvenýry…" muted />}

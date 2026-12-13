@@ -86,7 +86,7 @@ export async function duplicateRecord<T extends BaseRecord>(name: EntityName, id
   else if (typeof copy.name === 'string') copy.name = `${copy.name} (kopie)`;
   else if (typeof copy.firstName === 'string') copy.firstName = `${copy.firstName} (kopie)`;
   // Vnořené položky (rezervace, itinerář…) dostanou nová ID.
-  for (const key of ['bookings', 'itinerary', 'expenses', 'contacts', 'valuations', 'items']) {
+  for (const key of ['bookings', 'itinerary', 'expenses', 'contacts', 'valuations', 'items', 'tolls', 'checklist']) {
     const arr = copy[key];
     if (Array.isArray(arr)) copy[key] = arr.map((x) => ({ ...x, id: uid() }));
   }

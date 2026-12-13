@@ -19,7 +19,7 @@ Technologie: React 19, TypeScript, Vite, Tailwind CSS 4, Dexie.js / IndexedDB, v
 | **Rodinné finance** | Příjmy a výdaje (název, částka, datum, kategorie, typ platby, člen rodiny, účet, poznámka, přílohy, vlastní pole). Pravidelné platby (týdně / měsíčně / čtvrtletně / pololetně / ročně) se zaúčtováním jedním klepnutím. Účty a finanční produkty. Úvěry a závazky s průběhem splácení. Přehled: měsíc/rok, bilance, míra úspor, graf 12 měsíců, struktura výdajů/příjmů podle kategorií, majetková bilance, měsíční a roční souhrn. |
 | **Majetek** | Nemovitosti, automobily, finanční majetek, investice, ostatní. Pořizovací cena, aktuální hodnota, historie ocenění s grafem, vlastníci a podíly spoluvlastníků, fotografie, dokumenty, poznámky. Celková hodnota a struktura majetku. |
 | **Dokumenty** | Složky a podsložky (výchozích 10 kategorií + vlastní), rychlé nahrání (každý soubor = dokument), přejmenování, přesun mezi složkami, číslo dokladu, datum vydání, platnost s upozorněním X dní předem, štítky, přiřazení členům, vyhledávání podle názvu, složky, data, roku. |
-| **Cestování** | Karta cesty: destinace, termíny, účastníci, doprava, ubytování, rozpočet. Rezervace (letenky, vlaky, autobusy, ubytování, auta, vstupenky, pojištění, ostatní) s doklady, itinerář po dnech, náklady, kontakty, fotografie, dokumenty. Rozdělení na probíhající / nadcházející / minulé. |
+| **Cestování** | Typ cesty (letní dovolená, zimní – lyže / běžky), našeptávání destinací (oblíbená střediska a letoviska i bez internetu, ostatní místa online), náhled mapy s odkazem do Apple Map, doprava autem nebo letecky. U cesty autem trasa, průjezdné země a dálniční poplatky (známky, mýtné podle km, tunely) započtené do nákladů. Počasí v době cesty (předpověď / obvyklé počasí), web ubytování, cestovní doklady členů (EU: občanky dospělí, pasy děti; mimo EU pasy všichni) s kontrolou platnosti, příprava „zařídit / sbalit“ podle typu cesty. Rezervace, itinerář, náklady, kontakty, fotografie, dokumenty. |
 | **Členové rodiny** | Profil s fotografií, datem narození, kontakty, rolí, poznámkami, důležitými termíny, soubory; přehled přidružených financí, dokumentů a cest. |
 | **Centrální příjem** | Rychlé uložení poznámky, fotky (i z fotoaparátu), účtenky nebo souboru. Pozdější zařazení: nový dokument, výdaj/příjem, nebo přiložení k majetku / cestě / členovi. |
 | **Nastavení** | Záloha a obnovení, úložiště a kontrola integrity, archiv, historie aktivit, kategorie (název, barva, podkategorie, pořadí, mazání), vlastní pole, přejmenování sekcí, termíny, motiv (auto/světlý/tmavý), smazání všech dat. |
@@ -125,3 +125,8 @@ Doporučení: zálohujte alespoň jednou měsíčně; aplikace na přehledu při
 ## Soukromí
 
 Repozitář obsahuje pouze zdrojový kód. Rodinná data, zálohy ani databáze se nikdy nenahrávají na GitHub (viz `.gitignore`) – existují pouze v zařízení uživatele a v jeho zálohách.
+
+Online služby používá jen Cestování, a to pouze s názvem nebo souřadnicemi místa (žádná osobní data):
+vyhledávání míst a počasí – Open-Meteo, trasa autem – veřejný server OSRM, mapové podklady – OpenStreetMap.
+Bez internetu funguje odhad trasy a poplatků z přibalených hranic států (Natural Earth, `scripts/build-countries.mjs`).
+Ceny dálničních poplatků jsou v `src/features/travel/tolls.ts` (ceník 2026) – každý rok je potřeba je aktualizovat.
