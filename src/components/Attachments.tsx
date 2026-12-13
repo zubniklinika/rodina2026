@@ -78,7 +78,7 @@ export function Attachments({ ids, onChange, title = 'Přílohy', emptyText = 'Z
     if (name) { await renameFile(m.id, name); toast.show('Přejmenováno'); }
   };
 
-  const open = (m: FileMeta) => openFile(m.id).catch((e) => toast.show(e.message, 'error'));
+  const open = (m: FileMeta) => openFile(m.id, ids).catch((e) => toast.show(e.message, 'error'));
 
   return (
     <div
@@ -166,7 +166,7 @@ export function Photos({ ids, onChange, title = 'Fotografie' }: { ids: ID[]; onC
       ) : (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {ids.map((id) => (
-            <PhotoTile key={id} id={id} onOpen={() => openFile(id)} onRemove={async () => {
+            <PhotoTile key={id} id={id} onOpen={() => openFile(id, ids)} onRemove={async () => {
               if (await confirm({ title: 'Odebrat fotografii?', confirmLabel: 'Odebrat', destructive: true })) await onChange(ids.filter((x) => x !== id));
             }} />
           ))}

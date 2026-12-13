@@ -12,8 +12,6 @@ const ALLOWED_EXT = [
   'zip', 'eml', 'msg', 'ics', 'vcf', 'mp4', 'mov', 'm4a', 'mp3',
 ];
 
-const SAFE_INLINE = ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'text/plain', 'video/mp4', 'video/quicktime', 'audio/mpeg', 'audio/mp4'];
-
 export const ACCEPT_ATTR = ALLOWED_EXT.map((e) => '.' + e).join(',') + ',image/*,application/pdf';
 
 export function extOf(name: string) {
@@ -51,10 +49,6 @@ export async function sha256Hex(data: Blob | ArrayBuffer | Uint8Array): Promise<
 
 export function isImage(meta: Pick<FileMeta, 'type' | 'name'>) {
   return meta.type.startsWith('image/') && !meta.type.includes('svg') && !['heic', 'heif', 'tif', 'tiff'].includes(extOf(meta.name));
-}
-
-export function isInlineSafe(meta: Pick<FileMeta, 'type'>) {
-  return SAFE_INLINE.includes(meta.type);
 }
 
 /** Zmenší velké fotografie (šetří úložiště). PDF a ostatní soubory zůstávají beze změny. */
@@ -123,19 +117,10 @@ export async function getBlob(id: ID): Promise<Blob | undefined> {
   return (await db.fileData.get(id))?.blob;
 }
 
-export async function openFile(id: ID) {
-  const meta = await db.files.get(id);
-  const blob = await getBlob(id);
-  if (!meta || !blob) throw new Error('Soubor nebyl nalezen.');
-  const typed = new Blob([blob], { type: isInlineSafe(meta) ? meta.type : 'application/octet-stream' });
-  const url = URL.createObjectURL(typed);
-  if (isInlineSafe(meta)) {
-    const w = window.open(url, '_blank', 'noopener');
-    if (!w) downloadUrl(url, meta.name);
-  } else {
-    downloadUrl(url, meta.name);
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+/** Otevře soubor v prohlížeči uvnitř aplikace (FileViewerHost). `all` = sousední soubory pro listování. */
+export async function openFile(id: ID, all?: ID[]) {
+  if (!(await db.files.get(id))) throw new Error('Soubor nebyl nalezen.');
+  window.dispatchEvent(new CustomEvent('rodina:view-file', { detail: { id, all } }));
 }
 
 export async function downloadFile(id: ID) {

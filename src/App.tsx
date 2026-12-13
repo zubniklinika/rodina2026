@@ -5,6 +5,7 @@ import { garbageCollectFiles } from './db/repo';
 import { requestPersistence } from './lib/files';
 import { useSetting } from './lib/hooks';
 import { AppShell } from './layout/AppShell';
+import { FileViewerHost } from './components/FileViewer';
 import { Banner, Button, FeedbackProvider, useToast } from './ui';
 import { onPwaEvent, updateApp } from './pwa';
 
@@ -97,6 +98,7 @@ export default function App() {
       <FeedbackProvider>
         <DbGuard>
           <ThemeSync />
+          <FileViewerHost />
           <HashRouter>
             <AppShell>
               <PwaStatus />
