@@ -16,24 +16,24 @@ import { db, DATA_TABLES, resetSyncProgress, type SyncStateRow } from '../db/db'
 import { nowIso } from '../lib/id';
 import * as api from './api';
 import { SyncError, type RemoteRow, type Session } from './api';
-import { decryptBytes, decryptJson, deriveSyncKeys, encryptBytes, encryptJson, fingerprint, normalizeEmail } from './crypto';
+import { decryptBytes, decryptJson, deriveSyncKeys, encryptBytes, encryptJson, familyCodeCredentials, fingerprint, normalizeEmail, normalizeFamilyCode } from './crypto';
 
 /** Tabulky, které se synchronizují. Historie aktivit zůstává v každém zařízení zvlášť. */
 export const SYNC_TABLES = DATA_TABLES.filter((t) => t !== 'activity');
 /** Nastavení, která patří jen konkrétnímu zařízení. */
-const LOCAL_SETTINGS = new Set(['lastBackupAt']);
+const LOCAL_SETTINGS = new Set(['lastBackupAt', 'dashboard.layout', 'theme']);
 const PAGE = 500;
 const BATCH = 100;
 const BLOB_PREFIX = 'blob';
 
 interface Account { email: string; userId: string; authSecret: string; session: Session }
 
-export type SyncPhase = 'off' | 'idle' | 'syncing' | 'error';
+export type SyncPhase = 'loading' | 'off' | 'idle' | 'syncing' | 'error';
 export interface SyncStatus { phase: SyncPhase; email?: string; lastAt?: string; message?: string; detail?: string }
 
 // ---------- Stav pro UI ----------
 
-let status: SyncStatus = { phase: 'off' };
+let status: SyncStatus = { phase: 'loading' };
 const listeners = new Set<() => void>();
 function setStatus(s: Partial<SyncStatus>) {
   status = { ...status, ...s };
@@ -75,6 +75,19 @@ export async function connect(email: string, password: string, create: boolean) 
   });
   setStatus({ phase: 'idle', email: e, lastAt: undefined, message: undefined });
   return syncNow();
+}
+
+/** Připojí zařízení pomocí kódu rodiny. */
+export async function connectWithCode(input: string) {
+  const code = normalizeFamilyCode(input);
+  if (!code) throw new SyncError('Kód nemá správný tvar – zkopírujte ho celý', 'auth');
+  const { email, password } = await familyCodeCredentials(code);
+  try {
+    return await connect(email, password, false);
+  } catch (e) {
+    if ((e as SyncError).code === 'auth') throw new SyncError('Neplatný kód rodiny', 'auth');
+    throw e;
+  }
 }
 
 /** Odpojí toto zařízení. Data v zařízení i v cloudu zůstanou. */
@@ -335,7 +348,7 @@ export async function startAutoSync() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const schedule = (ms: number) => {
     clearTimeout(timer);
-    timer = setTimeout(() => { if (status.phase !== 'off' && navigator.onLine !== false) void syncNow(); }, ms);
+    timer = setTimeout(() => { if (status.phase !== 'off' && status.phase !== 'loading' && navigator.onLine !== false) void syncNow(); }, ms);
   };
   if (on) schedule(500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedule(300); });
@@ -344,7 +357,7 @@ export async function startAutoSync() {
   const watched = SYNC_TABLES.map((t) => `/${t}/`);
   // Událost Dexie o změně dat v libovolné tabulce (i z jiné záložky).
   Dexie.on('storagemutated', (parts) => {
-    if (running || status.phase === 'off') return;
+    if (running || status.phase === 'off' || status.phase === 'loading') return;
     if (Object.keys(parts).some((p) => p.startsWith(`idb://${db.name}/`) && watched.some((w) => p.includes(w)))) schedule(4000);
   });
 }

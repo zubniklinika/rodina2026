@@ -27,3 +27,18 @@ describe('synchronizace – šifrování', () => {
     expect(fingerprint({ a: 1, u: undefined })).toBe(fingerprint({ a: 1 }));
   });
 });
+
+describe('kód rodiny', async () => {
+  const { normalizeFamilyCode, formatFamilyCode, generateFamilyCode, familyCodeCredentials } = await import('../sync/crypto');
+  it('přijme kód s mezerami, malými písmeny i bez pomlček', () => {
+    const c = generateFamilyCode();
+    expect(normalizeFamilyCode(formatFamilyCode(c).toLowerCase().replace(/-/g, ' '))).toBe(c);
+    expect(normalizeFamilyCode('ABCD-1234')).toBeNull();
+  });
+  it('z kódu vznikne vždy stejný e-mail', async () => {
+    const c = generateFamilyCode();
+    const a = await familyCodeCredentials(c);
+    expect(a).toEqual(await familyCodeCredentials(c));
+    expect(a.email).toMatch(/^rodina-[0-9a-f]{16}@rodina\.invalid$/);
+  });
+});

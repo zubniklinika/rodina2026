@@ -79,3 +79,29 @@ export function fingerprint(v: unknown): string {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
+
+// ---------- Kód rodiny ----------
+// Jeden kód nahrazuje e-mail i heslo: z kódu se odvodí přihlašovací e-mail i heslo.
+const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+/** Normalizovaný kód (bez mezer a pomlček, velká písmena) nebo null, pokud nemá správný tvar. */
+export function normalizeFamilyCode(input: string): string | null {
+  const c = input.toUpperCase().replace(/^RODINA/, '').replace(/[^0-9A-Z]/g, '');
+  if (c.length !== 20 || [...c].some((ch) => !CODE_ALPHABET.includes(ch))) return null;
+  return c;
+}
+
+export function formatFamilyCode(c: string) {
+  return c.match(/.{1,4}/g)!.join('-');
+}
+
+export function generateFamilyCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  return [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+/** Přihlašovací údaje odvozené z kódu (e-mail je jen identifikátor, nikam se neposílá pošta). */
+export async function familyCodeCredentials(code: string) {
+  const h = hex(await crypto.subtle.digest('SHA-256', enc.encode('rodina-kod:' + code)));
+  return { email: `rodina-${h.slice(0, 16)}@rodina.invalid`, password: code };
+}

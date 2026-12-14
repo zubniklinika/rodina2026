@@ -15,6 +15,8 @@ import { expiryState } from '../documents/shared';
 import { tripCost, tripPhase } from '../travel/shared';
 import { flag } from '../travel/geo';
 import { KIND_LABEL } from '../travel/prep';
+import { PairCard } from '../settings/SyncSection';
+import { useSyncStatus } from '../../sync/engine';
 
 /** Jedna položka „Brzy“ – platba, termín, konec platnosti, záruky nebo odjezd. */
 type Item = { key: string; date: string; title: string; subtitle?: string; icon: ReactNode; to: string; amount?: ReactNode };
@@ -288,6 +290,7 @@ const LAYOUT_KEY = 'dashboard.layout';
 function CardsDashboard({ d, storageWarn }: { d: Data; storageWarn: string | null }) {
   const [layout, setLayout] = useSetting<Layout>(LAYOUT_KEY, { order: CARDS.map((c) => c.id), hidden: [] });
   const [editing, setEditing] = useState(false);
+  const sync = useSyncStatus();
   const order = [...layout.order.filter((id) => CARDS.some((c) => c.id === id)), ...CARDS.map((c) => c.id).filter((id) => !layout.order.includes(id))];
   const visible = order.filter((id) => !layout.hidden.includes(id));
   const move = (id: CardId, dir: -1 | 1) => {
@@ -354,6 +357,7 @@ function CardsDashboard({ d, storageWarn }: { d: Data; storageWarn: string | nul
   return (
     <div>
       <Header d={d} right={editBtn} />
+      {sync.phase === 'off' && <div className="mb-6"><PairCard compact /></div>}
       <div className="space-y-6 [&>div:empty]:hidden">{blocks}</div>
       {!visible.length && <p className="px-1 text-[15px] text-tertiary">Všechny karty jsou vypnuté. Zapněte je tlačítkem Upravit.</p>}
     </div>

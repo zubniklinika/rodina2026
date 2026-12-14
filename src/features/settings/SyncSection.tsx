@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { dateTime } from '../../lib/format';
-import { connect, disconnect, syncNow, useSyncStatus } from '../../sync/engine';
-import { Banner, Button, Field, Group, Input, KV, Segmented, Toggle, useConfirm, useToast } from '../../ui';
+import { connect, connectWithCode, disconnect, syncNow, useSyncStatus } from '../../sync/engine';
+import { Banner, Button, Field, Group, Input, KV, useConfirm, useToast } from '../../ui';
 
 export function SyncSection() {
   const st = useSyncStatus();
+  if (st.phase === 'loading') return null;
   return st.phase === 'off' ? <ConnectForm /> : <Connected />;
 }
 
@@ -26,8 +27,7 @@ function Connected() {
       </Group>
       {st.phase === 'error' && st.message && <Banner tone="warning">{st.message}</Banner>}
       <Banner tone="info">
-        Změny se odesílají automaticky pár sekund po úpravě a při každém otevření aplikace. Na dalším zařízení
-        (iPhone, iPad) otevřete Nastavení → Synchronizace a přihlaste se stejným e-mailem a heslem.
+        Změny se odesílají automaticky pár sekund po úpravě a při každém otevření aplikace.
       </Banner>
       <Group className="mt-6" footer="Data v tomto zařízení i v cloudu zůstanou zachována.">
         <div className="px-4 py-3">
@@ -43,11 +43,8 @@ function Connected() {
 }
 
 function ConnectForm() {
-  const [mode, setMode] = useState<'login' | 'create'>('login');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
-  const [pw2, setPw2] = useState('');
-  const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const toast = useToast();
@@ -55,13 +52,10 @@ function ConnectForm() {
   const submit = async () => {
     setErr(null);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('Zadejte platný e-mail');
-    if (pw.length < 10) return setErr('Heslo musí mít alespoň 10 znaků');
-    if (mode === 'create' && pw !== pw2) return setErr('Hesla se neshodují');
-    if (mode === 'create' && !ack) return setErr('Potvrďte, že si heslo bezpečně uložíte');
     setBusy(true);
     try {
-      await connect(email, pw, mode === 'create');
-      toast.show(mode === 'create' ? 'Rodinný účet vytvořen, data se synchronizují' : 'Přihlášeno, data se synchronizují');
+      await connect(email, pw, false);
+      toast.show('Přihlášeno, data se synchronizují');
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -71,40 +65,58 @@ function ConnectForm() {
 
   return (
     <>
-      <Banner tone="info">
-        Synchronizace přenáší data mezi vašimi zařízeními (iPad, iPhone) přes internet. Vše se <b>šifruje přímo v zařízení</b> vaším
-        heslem – na server odchází jen nečitelná data a heslo nikdy neopustí zařízení. Stávající data se jen sloučí, nic se nepřepíše.
-      </Banner>
-      <div className="px-1 pb-3 pt-3">
-        <Segmented className="w-full" value={mode} onChange={(v) => { setMode(v); setErr(null); }}
-          options={[{ value: 'login', label: 'Mám účet' }, { value: 'create', label: 'Nový rodinný účet' }]} />
-      </div>
-      <Group title={mode === 'create' ? 'Vytvořit rodinný účet' : 'Přihlásit toto zařízení'}>
+      <PairCard />
+      <Group title="Jiný účet (e-mail a heslo)" className="mt-6">
         <div className="space-y-3 px-4 py-3">
           <Field label="E-mail">
             <Input type="email" autoComplete="username" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <Field label="Heslo" hint={mode === 'create' ? 'Alespoň 10 znaků. Stejné heslo zadáte na každém zařízení.' : undefined}>
-            <Input type="password" autoComplete={mode === 'create' ? 'new-password' : 'current-password'} value={pw} onChange={(e) => setPw(e.target.value)} />
+          <Field label="Heslo">
+            <Input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
           </Field>
-          {mode === 'create' && (
-            <>
-              <Field label="Heslo znovu">
-                <Input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
-              </Field>
-              <Toggle checked={ack} onChange={setAck} label="Heslo si bezpečně uložím"
-                description="Zapomenuté heslo nelze obnovit – data v cloudu by nešla rozšifrovat. Data v zařízeních zůstanou." />
-            </>
-          )}
           {err && <Banner tone="warning">{err}</Banner>}
-          <Button block onClick={submit} disabled={busy}>
-            {busy ? 'Připojuji…' : mode === 'create' ? 'Vytvořit a synchronizovat' : 'Přihlásit a synchronizovat'}
-          </Button>
+          <Button variant="tinted" block onClick={submit} disabled={busy}>{busy ? 'Připojuji…' : 'Přihlásit'}</Button>
         </div>
       </Group>
       <p className="px-4 text-[13px] text-secondary">
         Nejde o iCloud – data se ukládají šifrovaně ve službě Supabase (EU, Frankfurt). Pravidelné zálohy doporučujeme dál.
       </p>
     </>
+  );
+}
+
+/** Propojení zařízení jedním kódem – stačí vložit kód a klepnout. */
+export function PairCard({ compact = false }: { compact?: boolean }) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const toast = useToast();
+  const submit = async () => {
+    setErr(null);
+    setBusy(true);
+    try {
+      await connectWithCode(code);
+      toast.show('Propojeno – data se slučují s ostatními zařízeními');
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Group title={compact ? undefined : 'Propojit s ostatními zařízeními'}>
+      <div className="space-y-3 px-4 py-3">
+        <div>
+          <p className="text-[17px] font-semibold">Propojit iPad a iPhone</p>
+          <p className="mt-0.5 text-[14px] text-secondary">
+            Vložte kód rodiny a klepněte na Propojit. Data se sloučí – nic se nepřepíše ani nesmaže. Vše se šifruje přímo v zařízení.
+          </p>
+        </div>
+        <Input aria-label="Kód rodiny" placeholder="Kód rodiny" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+          value={code} onChange={(e) => setCode(e.target.value)} className="font-mono" />
+        {err && <Banner tone="warning">{err}</Banner>}
+        <Button block onClick={submit} disabled={busy || !code.trim()}>{busy ? 'Propojuji…' : 'Propojit'}</Button>
+      </div>
+    </Group>
   );
 }

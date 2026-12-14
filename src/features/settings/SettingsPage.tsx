@@ -53,7 +53,7 @@ export default function SettingsPage() {
 function SettingsHome() {
   const sync = useSyncStatus();
   const S = (key: string, color: string, Icon: typeof Info, subtitle?: string) => <Row to={`/nastaveni/${key}`} title={SECTIONS[key]} subtitle={subtitle} icon={<IconTile color={color}><Icon size={17} /></IconTile>} />;
-  const syncSub = sync.phase === 'off' ? 'Vypnuto' : sync.phase === 'error' ? sync.message : sync.phase === 'syncing' ? 'Probíhá…' : sync.lastAt ? `Naposledy ${dateTime(sync.lastAt)}` : 'Zapnuto';
+  const syncSub = sync.phase === 'loading' ? undefined : sync.phase === 'off' ? 'Vypnuto' : sync.phase === 'error' ? sync.message : sync.phase === 'syncing' ? 'Probíhá…' : sync.lastAt ? `Naposledy ${dateTime(sync.lastAt)}` : 'Zapnuto';
   return (
     <>
       <PageHeader title="Nastavení" />
