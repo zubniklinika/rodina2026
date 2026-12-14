@@ -9,7 +9,7 @@ import { date, dateLong, daysUntil, money } from '../../lib/format';
 import { uid } from '../../lib/id';
 import { useMemberMap } from '../../lib/hooks';
 import { Badge, Banner, Button, Card, EmptyState, Field, FormGrid, Group, Input, KV, MoneyInput, PageHeader, ProgressBar, Row, Segmented, Select, Sheet, Stat, TextArea, useConfirm, usePrompt } from '../../ui';
-import { Attachments, Photos } from '../../components/Attachments';
+import { Attachments } from '../../components/Attachments';
 import { CustomFieldRows, MemberAvatar, MemberSelect, memberName } from '../../components/pickers';
 import { RecordMenu, useBack } from '../../components/records';
 import { TripForm } from './TripForm';
@@ -116,6 +116,14 @@ export default function TripDetail() {
     ['poplatky', isCar ? tollsTotal(tolls) : 0],
     ['další', t.expenses.reduce((a, e) => a + e.amount, 0)],
   ] as [string, number][]).filter(([, v]) => v > 0);
+  const transportBookings = t.bookings.filter((b) => TRANSPORT_BOOKINGS.includes(b.type));
+  const otherBookings = t.bookings.filter((b) => !TRANSPORT_BOOKINGS.includes(b.type));
+  const sumCost = (list: Booking[]) => list.reduce((a, b) => a + (b.cost ?? 0), 0);
+  const transportBookingsTotal = sumCost(transportBookings);
+  const otherBookingsTotal = sumCost(otherBookings);
+  const expensesTotal = t.expenses.reduce((a, e) => a + e.amount, 0);
+  const travelTotal = transportBookingsTotal + (fuel?.cost ?? 0) + (isCar ? tollsTotal(tolls) : 0);
+  const otherTotal = otherBookingsTotal + expensesTotal;
   const until = daysUntil(t.startDate) ?? 0;
   const byDay = new Map<string, ItineraryItem[]>();
   [...t.itinerary].sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? ''))).forEach((i) => byDay.set(i.date, [...(byDay.get(i.date) ?? []), i]));
@@ -150,7 +158,7 @@ export default function TripDetail() {
       </Card>
 
       <Segmented className="mb-5 w-full sm:w-auto" value={tab} onChange={setTab}
-        options={[{ value: 'plan', label: 'Plán' }, { value: 'prep', label: checklist.length ? `Příprava ${done}/${checklist.length}` : 'Příprava' }, { value: 'bookings', label: `Rezervace (${t.bookings.length})` }, { value: 'costs', label: 'Náklady' }, { value: 'files', label: 'Fotky a dokumenty' }]} />
+        options={[{ value: 'plan', label: 'Plán' }, { value: 'prep', label: checklist.length ? `Příprava ${done}/${checklist.length}` : 'Příprava' }, { value: 'bookings', label: `Rezervace (${t.bookings.length})` }, { value: 'costs', label: 'Náklady' }, { value: 'files', label: 'Dokumenty' }]} />
 
       {!t.place && t.destination && (
         <Banner tone="info" action={<Button size="sm" onClick={() => setEditing(true)}>Upřesnit</Button>}>
@@ -275,59 +283,78 @@ export default function TripDetail() {
 
       {tab === 'costs' && (
         <div className="animate-fade">
-          <Group title="Rezervace">
-            {t.bookings.filter((b) => b.cost).map((b) => <Row key={b.id} title={b.title} subtitle={BOOKING_TYPES[b.type].label} value={money(b.cost)} onClick={() => setBooking(b)} />)}
-            {!t.bookings.some((b) => b.cost) && <Row title="Žádné ceny u rezervací" muted />}
-          </Group>
+          <div className="mb-6 grid grid-cols-2 gap-3">
+            <CostTile title={isCar ? 'Cesta autem' : 'Doprava'} total={travelTotal}
+              lines={isCar ? [['palivo', fuel?.cost ?? 0], ['dálniční poplatky', tollsTotal(tolls)], ...(transportBookingsTotal ? [['jízdenky a pronájem', transportBookingsTotal] as [string, number]] : [])] : transportBookings.filter((b) => b.cost).map((b) => [BOOKING_TYPES[b.type].label.toLowerCase(), b.cost ?? 0] as [string, number])}
+              empty={isCar ? 'Doplňte spotřebu a trasu' : 'Přidejte ceny letenek nebo jízdenek'} />
+            <CostTile title="Ostatní náklady" total={otherTotal}
+              lines={[['ubytování a rezervace', otherBookingsTotal], ['další', expensesTotal]]}
+              empty="Ubytování, jídlo, výlety…" />
+          </div>
+          <div className="grid gap-x-6 md:grid-cols-2">
+            <div>
           {isCar && (
-            <Group title="Palivo"
-              action={<Button size="sm" variant="plain" onClick={() => setEditing(true)}>Upravit</Button>}
-              footer={fuel ? `Cesta tam i zpět ${num(fuel.km, 0)} km${t.route?.source === 'estimate' ? ' (trasa odhadnutá)' : ''}. Cena paliva je orientační – upravte ji podle skutečnosti.` : undefined}>
-              {fuel && t.car ? (
-                <Row title={`${FUELS[t.car.fuel].label} · ${num(t.car.consumption!)} ${fuel.unit}/100 km`}
-                  subtitle={`${num(fuel.amount, 0)} ${fuel.unit} × ${num(t.car.price ?? FUELS[t.car.fuel].price, 2)} Kč`} value={money(fuel.cost)} />
-              ) : (
-                <Row title={!t.route ? (syncing ? 'Počítám trasu…' : 'Doplňte destinaci a místo odjezdu ze seznamu míst') : 'Doplňte spotřebu auta'} muted onClick={t.route ? () => setEditing(true) : undefined} />
+              <Group title="Palivo"
+                action={<Button size="sm" variant="plain" onClick={() => setEditing(true)}>Upravit</Button>}
+                footer={fuel ? `Cesta tam i zpět ${num(fuel.km, 0)} km${t.route?.source === 'estimate' ? ' (trasa odhadnutá)' : ''}. Cena paliva je orientační – upravte ji podle skutečnosti.` : undefined}>
+                {fuel && t.car ? (
+                  <Row title={`${FUELS[t.car.fuel].label} · ${num(t.car.consumption!)} ${fuel.unit}/100 km`}
+                    subtitle={`${num(fuel.amount, 0)} ${fuel.unit} × ${num(t.car.price ?? FUELS[t.car.fuel].price, 2)} Kč`} value={money(fuel.cost)} />
+                ) : (
+                  <Row title={!t.route ? (syncing ? 'Počítám trasu…' : 'Doplňte destinaci a místo odjezdu ze seznamu míst') : 'Doplňte spotřebu auta'} muted onClick={t.route ? () => setEditing(true) : undefined} />
+                )}
+              </Group>
+            )}
+          {isCar && (
+              <Group title="Dálniční poplatky"
+                action={<span className="flex gap-1">
+                  <Button size="sm" variant="plain" icon={syncing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} disabled={syncing || !t.place || !t.origin} onClick={() => syncTrip(t.id, { force: true })}>Přepočítat</Button>
+                  <Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={addToll} aria-label="Přidat poplatek" />
+                </span>}
+                footer={`Cesta tam i zpět${t.route?.source === 'estimate' ? ', trasa odhadnutá bez internetu (přepočítejte online)' : ''}. Ceny ${PRICES_YEAR}, přepočet orientačním kurzem (1 € ≈ 24,3 Kč). Mýtné podle km je odhad. Známky kupujte jen na oficiálních e-shopech – odkazy u položek.`}>
+                {tolls.map((x) => (
+                  <div key={x.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <button type="button" role="checkbox" aria-checked={x.included} aria-label={`Započítat: ${x.title}`} onClick={() => setToll(x.id, { included: !x.included })}
+                      className={'flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition ' + (x.included ? 'border-accent bg-accent text-white' : 'border-tertiary')}>
+                      {x.included && <Check size={14} strokeWidth={3} />}
+                    </button>
+                    <span className="min-w-0 flex-1">
+                      <span className={'block text-[15px] ' + (x.included ? '' : 'text-tertiary')}>{x.countryCode ? flag(x.countryCode) + ' ' : ''}{x.title}</span>
+                      {x.detail && <span className="block text-[12px] text-secondary">{x.detail}</span>}
+                    </span>
+                    {x.url && <a href={x.url} target="_blank" rel="noopener noreferrer" className="rounded-full p-1.5 text-accent hover:bg-fill-2" aria-label={`Koupit – ${x.title}`}><ExternalLink size={15} /></a>}
+                    <span className={'tabular text-[15px] ' + (x.included ? '' : 'text-tertiary line-through')}>{money(x.amount)}</span>
+                    {x.kind === 'manual' && <button type="button" className="rounded-full p-1.5 text-tertiary hover:bg-fill-2" aria-label="Odebrat" onClick={() => updateRecord<Trip>('trips', t.id, { tolls: tolls.filter((y) => y.id !== x.id) })}><X size={15} /></button>}
+                  </div>
+                ))}
+                {!tolls.length && <Row title={syncing ? 'Počítám trasu a poplatky…' : !t.place || !t.origin ? 'Doplňte destinaci a místo odjezdu ze seznamu míst' : 'Na trase nejsou zpoplatněné dálnice'} muted />}
+                {tolls.length > 0 && <Row title="Celkem poplatky" value={money(tollsTotal(tolls))} />}
+              </Group>
+            )}
+              {(!isCar || transportBookings.some((b) => b.cost)) && (
+                <Group title={isCar ? 'Jízdenky a pronájem' : 'Doprava'}>
+                  {transportBookings.filter((b) => b.cost).map((b) => <Row key={b.id} title={b.title} subtitle={BOOKING_TYPES[b.type].label} value={money(b.cost)} onClick={() => setBooking(b)} />)}
+                  {!transportBookings.some((b) => b.cost) && <Row title="Ceny letenek a jízdenek doplníte v Rezervacích" muted />}
+                </Group>
               )}
-            </Group>
-          )}
-          {isCar && (
-            <Group title="Dálniční poplatky"
-              action={<span className="flex gap-1">
-                <Button size="sm" variant="plain" icon={syncing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} disabled={syncing || !t.place || !t.origin} onClick={() => syncTrip(t.id, { force: true })}>Přepočítat</Button>
-                <Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={addToll} aria-label="Přidat poplatek" />
-              </span>}
-              footer={`Cesta tam i zpět${t.route?.source === 'estimate' ? ', trasa odhadnutá bez internetu (přepočítejte online)' : ''}. Ceny ${PRICES_YEAR}, přepočet orientačním kurzem (1 € ≈ 24,3 Kč). Mýtné podle km je odhad. Známky kupujte jen na oficiálních e-shopech – odkazy u položek.`}>
-              {tolls.map((x) => (
-                <div key={x.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <button type="button" role="checkbox" aria-checked={x.included} aria-label={`Započítat: ${x.title}`} onClick={() => setToll(x.id, { included: !x.included })}
-                    className={'flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition ' + (x.included ? 'border-accent bg-accent text-white' : 'border-tertiary')}>
-                    {x.included && <Check size={14} strokeWidth={3} />}
-                  </button>
-                  <span className="min-w-0 flex-1">
-                    <span className={'block text-[15px] ' + (x.included ? '' : 'text-tertiary')}>{x.countryCode ? flag(x.countryCode) + ' ' : ''}{x.title}</span>
-                    {x.detail && <span className="block text-[12px] text-secondary">{x.detail}</span>}
-                  </span>
-                  {x.url && <a href={x.url} target="_blank" rel="noopener noreferrer" className="rounded-full p-1.5 text-accent hover:bg-fill-2" aria-label={`Koupit – ${x.title}`}><ExternalLink size={15} /></a>}
-                  <span className={'tabular text-[15px] ' + (x.included ? '' : 'text-tertiary line-through')}>{money(x.amount)}</span>
-                  {x.kind === 'manual' && <button type="button" className="rounded-full p-1.5 text-tertiary hover:bg-fill-2" aria-label="Odebrat" onClick={() => updateRecord<Trip>('trips', t.id, { tolls: tolls.filter((y) => y.id !== x.id) })}><X size={15} /></button>}
-                </div>
-              ))}
-              {!tolls.length && <Row title={syncing ? 'Počítám trasu a poplatky…' : !t.place || !t.origin ? 'Doplňte destinaci a místo odjezdu ze seznamu míst' : 'Na trase nejsou zpoplatněné dálnice'} muted />}
-              {tolls.length > 0 && <Row title="Celkem poplatky" value={money(tollsTotal(tolls))} />}
-            </Group>
-          )}
+            </div>
+            <div>
+              <Group title="Ubytování a rezervace">
+                {otherBookings.filter((b) => b.cost).map((b) => <Row key={b.id} title={b.title} subtitle={BOOKING_TYPES[b.type].label} value={money(b.cost)} onClick={() => setBooking(b)} />)}
+                {!otherBookings.some((b) => b.cost) && <Row title="Žádné ceny u rezervací" muted />}
+              </Group>
           <Group title="Další náklady" action={<Button size="sm" variant="plain" icon={<Plus size={15} />} onClick={() => setExpense({ id: uid(), title: '', amount: 0, date: t.startDate })}>Přidat</Button>}>
-            {t.expenses.map((e) => <Row key={e.id} title={e.title} subtitle={[e.date ? date(e.date) : null, memberName(members.get(e.memberId ?? ''))].filter(Boolean).join(' · ')} value={money(e.amount)} onClick={() => setExpense(e)} />)}
-            {!t.expenses.length && <Row title="Jídlo, výlety, suvenýry…" muted />}
-          </Group>
+              {t.expenses.map((e) => <Row key={e.id} title={e.title} subtitle={[e.date ? date(e.date) : null, memberName(members.get(e.memberId ?? ''))].filter(Boolean).join(' · ')} value={money(e.amount)} onClick={() => setExpense(e)} />)}
+              {!t.expenses.length && <Row title="Jídlo, výlety, suvenýry…" muted />}
+            </Group>
+            </div>
+          </div>
           <Card className="flex items-center justify-between"><span className="font-semibold">Celkem</span><span className="tabular text-[20px] font-semibold">{money(cost)}</span></Card>
         </div>
       )}
 
       {tab === 'files' && (
         <div className="space-y-6 animate-fade">
-          <Photos ids={t.photoIds} onChange={(photoIds) => updateWithFiles<Trip>('trips', t.id, { photoIds })} />
           <Attachments ids={t.attachments} onChange={(attachments) => updateWithFiles<Trip>('trips', t.id, { attachments })} title="Dokumenty k cestě" />
         </div>
       )}
@@ -409,5 +436,20 @@ export default function TripDetail() {
         </SubSheet>
       )}
     </>
+  );
+}
+
+const TRANSPORT_BOOKINGS: BookingType[] = ['flight', 'train', 'bus', 'car'];
+
+function CostTile({ title, total, lines, empty }: { title: string; total: number; lines: [string, number][]; empty: string }) {
+  const shown = lines.filter(([, v]) => v > 0);
+  return (
+    <div className="h-full rounded-card bg-surface p-4 shadow-card">
+      <p className="text-[13px] text-secondary">{title}</p>
+      <p className="tabular mt-0.5 text-[22px] font-semibold">{money(total)}</p>
+      <p className="tabular mt-1 text-[12px] leading-snug text-secondary">
+        {shown.length ? shown.map(([l, v]) => <span key={l} className="block">{l} {money(v)}</span>) : <span className="block">{empty}</span>}
+      </p>
+    </div>
   );
 }
