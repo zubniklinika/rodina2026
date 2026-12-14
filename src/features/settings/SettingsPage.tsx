@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Activity, Archive, Home, ArchiveRestore, CalendarDays, ChevronLeft, Database, FolderTree, HardDrive, Info, Palette, Plus, SlidersHorizontal, Tag, Trash2, Type } from 'lucide-react';
+import { Activity, Archive, Cloud, Home, ArchiveRestore, CalendarDays, ChevronLeft, Database, FolderTree, HardDrive, Info, Palette, Plus, SlidersHorizontal, Tag, Trash2, Type } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db, DB_NAME, SCHEMA_VERSION } from '../../db/db';
@@ -16,10 +16,12 @@ import { CategoryManager } from '../../components/CategoryManager';
 import { EventForm } from '../../components/EventForm';
 import { NAV } from '../../layout/nav';
 import { BackupSection } from './BackupSection';
+import { SyncSection } from './SyncSection';
+import { useSyncStatus } from '../../sync/engine';
 import { HomeSetting } from '../travel/HomeSetting';
 
 const SECTIONS: Record<string, string> = {
-  zaloha: 'Záloha a obnovení', kategorie: 'Kategorie a složky', sekce: 'Názvy sekcí', pole: 'Vlastní pole', terminy: 'Termíny a události',
+  synchronizace: 'Synchronizace', zaloha: 'Záloha a obnovení', kategorie: 'Kategorie a složky', sekce: 'Názvy sekcí', pole: 'Vlastní pole', terminy: 'Termíny a události',
   archiv: 'Archiv', domov: 'Domov a cestování', aktivita: 'Historie aktivit', uloziste: 'Úložiště a integrita dat', vzhled: 'Vzhled', o: 'O aplikaci',
 };
 
@@ -31,6 +33,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title={SECTIONS[section]} back={<Button variant="plain" icon={<ChevronLeft size={20} />} onClick={() => nav('/nastaveni')}>Nastavení</Button>} />
       <div className="mx-auto max-w-3xl animate-fade">
+        {section === 'synchronizace' && <SyncSection />}
         {section === 'zaloha' && <BackupSection />}
         {section === 'kategorie' && <CategoriesSection />}
         {section === 'sekce' && <SectionNames />}
@@ -48,12 +51,14 @@ export default function SettingsPage() {
 }
 
 function SettingsHome() {
-  const S = (key: string, color: string, Icon: typeof Info) => <Row to={`/nastaveni/${key}`} title={SECTIONS[key]} icon={<IconTile color={color}><Icon size={17} /></IconTile>} />;
+  const sync = useSyncStatus();
+  const S = (key: string, color: string, Icon: typeof Info, subtitle?: string) => <Row to={`/nastaveni/${key}`} title={SECTIONS[key]} subtitle={subtitle} icon={<IconTile color={color}><Icon size={17} /></IconTile>} />;
+  const syncSub = sync.phase === 'off' ? 'Vypnuto' : sync.phase === 'error' ? sync.message : sync.phase === 'syncing' ? 'Probíhá…' : sync.lastAt ? `Naposledy ${dateTime(sync.lastAt)}` : 'Zapnuto';
   return (
     <>
       <PageHeader title="Nastavení" />
       <div className="mx-auto max-w-3xl">
-        <Group title="Data">{S('zaloha', '#34c759', Database)}{S('uloziste', '#8e8e93', HardDrive)}{S('archiv', '#a2845e', Archive)}{S('aktivita', '#5856d6', Activity)}</Group>
+        <Group title="Data">{S('synchronizace', '#007aff', Cloud, syncSub)}{S('zaloha', '#34c759', Database)}{S('uloziste', '#8e8e93', HardDrive)}{S('archiv', '#a2845e', Archive)}{S('aktivita', '#5856d6', Activity)}</Group>
         <Group title="Přizpůsobení">{S('kategorie', '#ff9500', FolderTree)}{S('pole', '#30b0c7', SlidersHorizontal)}{S('sekce', '#007aff', Type)}{S('terminy', '#ff2d55', CalendarDays)}{S('domov', '#34c759', Home)}{S('vzhled', '#af52de', Palette)}</Group>
         <Group>{S('o', '#8e8e93', Info)}</Group>
         <DangerZone />
@@ -285,10 +290,10 @@ function AboutSection() {
         <KV label="Aplikace">RODINA</KV>
         <KV label="Verze">{APP_VERSION}</KV>
         <KV label="Verze databáze">{SCHEMA_VERSION}</KV>
-        <KV label="Databáze">IndexedDB „{DB_NAME}“ (pouze v tomto zařízení)</KV>
+        <KV label="Databáze">IndexedDB „{DB_NAME}“ v tomto zařízení</KV>
         <KV label="Režim">{window.matchMedia('(display-mode: standalone)').matches ? 'Nainstalovaná aplikace' : 'Prohlížeč'}</KV>
       </Group>
-      <Banner>Data nikdy neopouštějí zařízení – aplikace nepoužívá žádný server. Pro přenos do jiného zařízení použijte zálohu.</Banner>
+      <Banner>Data jsou uložena v zařízení. Pokud zapnete synchronizaci, odcházejí na server jen zašifrovaná – heslo ani šifrovací klíč zařízení neopouštějí. Bez synchronizace aplikace data nikam neposílá.</Banner>
     </>
   );
 }

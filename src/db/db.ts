@@ -12,7 +12,7 @@ import { defaultCategories, receiptCategories } from './seed';
  *  3. přidej migraci záloh do `migrateBackup()` v lib/backup.ts.
  * Existující data se nikdy nemažou – Dexie provádí upgrade nad stávající DB.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const DB_NAME = 'rodina';
 
 export class RodinaDB extends Dexie {
@@ -32,6 +32,8 @@ export class RodinaDB extends Dexie {
   fileData!: EntityTable<FileData, 'id'>;
   activity!: Table<ActivityLog, number>;
   settings!: EntityTable<Setting, 'key'>;
+  syncState!: Table<SyncStateRow, string>;
+  syncMeta!: Table<{ key: string; value: unknown }, string>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -61,6 +63,12 @@ export class RodinaDB extends Dexie {
       for (const c of receiptCategories()) if (!(await cats.get(c.id))) await cats.add(c);
     });
 
+    // Verze 3: synchronizace. Přibudou jen pomocné tabulky stavu synchronizace, data se nemění.
+    this.version(3).stores({
+      syncState: 'k',
+      syncMeta: 'key',
+    });
+
     // Výchozí data při prvním vytvoření databáze.
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(defaultCategories());
@@ -68,7 +76,21 @@ export class RodinaDB extends Dexie {
   }
 }
 
+/** Stav synchronizace jednoho záznamu: otisk a čas poslední shodné verze se serverem. */
+export interface SyncStateRow { k: string; h: string; ts: string }
+
 export const db = new RodinaDB();
+
+/**
+ * Zapomene, co už bylo se serverem sladěno (např. po obnovení zálohy). Příští synchronizace
+ * pak data jen sloučí – nic nemaže na serveru ani v zařízení.
+ */
+export async function resetSyncProgress(target: RodinaDB = db) {
+  await target.transaction('rw', target.syncState, target.syncMeta, async () => {
+    await target.syncState.clear();
+    await target.syncMeta.delete('lastSeq');
+  });
+}
 
 /** Tabulky s uživatelskými daty, které se zálohují (kromě binárních dat souborů). */
 export const DATA_TABLES = [

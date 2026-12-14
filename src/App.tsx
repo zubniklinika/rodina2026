@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from '
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { db } from './db/db';
 import { garbageCollectFiles } from './db/repo';
+import { startAutoSync } from './sync/engine';
 import { requestPersistence } from './lib/files';
 import { useSetting } from './lib/hooks';
 import { AppShell } from './layout/AppShell';
@@ -80,7 +81,7 @@ function DbGuard({ children }: { children: ReactNode }) {
   const [state, setState] = useState<'loading' | 'ok' | { error: string }>('loading');
   useEffect(() => {
     db.open()
-      .then(() => setState('ok'))
+      .then(() => { setState('ok'); void startAutoSync(); })
       .catch((e: Error) => setState({ error: e.name === 'VersionError' ? 'Databáze pochází z novější verze aplikace. Aktualizujte aplikaci (obnovte stránku).' : e.message }));
     // Údržba na pozadí: úklid nepoužívaných souborů a žádost o trvalé úložiště.
     const t = setTimeout(() => { garbageCollectFiles().catch(() => {}); requestPersistence(); }, 3000);

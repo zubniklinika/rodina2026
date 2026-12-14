@@ -1,5 +1,5 @@
 import { strToU8, strFromU8, unzipSync, zipSync, type Zippable } from 'fflate';
-import { db, DATA_TABLES, SCHEMA_VERSION, type DataTable } from '../db/db';
+import { db, DATA_TABLES, resetSyncProgress, SCHEMA_VERSION, type DataTable } from '../db/db';
 import { receiptCategories } from '../db/seed';
 import type { FileMeta } from '../db/types';
 import { allReferencedFileIds, log } from '../db/repo';
@@ -301,6 +301,8 @@ export async function restoreBackup(preview: BackupPreview, mode: RestoreMode = 
     // Po dávkách, aby se nezahltila paměť.
     for (let i = 0; i < blobs.length; i += 50) await db.fileData.bulkPut(blobs.slice(i, i + 50));
   });
+  // Po obnovení se synchronizace znovu jen sloučí se serverem (žádné hromadné mazání).
+  await resetSyncProgress();
   // Datum poslední zálohy: obnovená data pocházejí ze zálohy, takže záloha existuje.
   const last = (await db.settings.get('lastBackupAt'))?.value as string | undefined;
   if (!last || last < manifest.exportedAt) await db.settings.put({ key: 'lastBackupAt', value: manifest.exportedAt });

@@ -3,7 +3,8 @@
 Rodinný informační a organizační systém – finance, majetek, dokumenty, cestování a členové rodiny na jednom místě.
 
 - **Offline PWA** – funguje bez internetu, lze nainstalovat na iPhone, iPad i počítač.
-- **Data pouze v zařízení** – lokální databáze IndexedDB (Dexie.js), žádný server, žádné placené služby.
+- **Data v zařízení** – lokální databáze IndexedDB (Dexie.js), žádné placené služby.
+- **Volitelná šifrovaná synchronizace** mezi zařízeními (iPad, iPhone) – data se šifrují v zařízení heslem rodiny, server (Supabase, EU) vidí jen nečitelný obsah.
 - **Ruční zálohy** do ZIP (volitelně šifrované heslem), ukládání např. do iCloud Drive.
 - Design inspirovaný iOS, světlý i tmavý režim, responzivní rozhraní (spodní lišta na iPhonu, postranní panel na iPadu a počítači).
 
@@ -22,7 +23,7 @@ Technologie: React 19, TypeScript, Vite, Tailwind CSS 4, Dexie.js / IndexedDB, v
 | **Cestování** | Typ cesty (letní dovolená, zimní – lyže / běžky), našeptávání destinací (oblíbená střediska a letoviska i bez internetu, online i města, ulice, adresy a hotely), náhled mapy s odkazem do Apple Map, doprava autem nebo letecky. U cesty autem trasa, průjezdné země a dálniční poplatky (známky, mýtné podle km, tunely) započtené do nákladů. Počasí v době cesty (předpověď / obvyklé počasí), web ubytování, cestovní doklady členů (EU: občanky dospělí, pasy děti; mimo EU pasy všichni) s kontrolou platnosti, příprava „zařídit / sbalit“ podle typu cesty. Rezervace, itinerář, náklady, kontakty, fotografie, dokumenty. |
 | **Členové rodiny** | Profil s fotografií, datem narození, kontakty, rolí, poznámkami, důležitými termíny, soubory; přehled přidružených financí, dokumentů a cest. |
 | **Centrální příjem** | Rychlé uložení poznámky, fotky (i z fotoaparátu), účtenky nebo souboru. Pozdější zařazení: nový dokument, výdaj/příjem, nebo přiložení k majetku / cestě / členovi. |
-| **Nastavení** | Záloha a obnovení, úložiště a kontrola integrity, archiv, historie aktivit, kategorie (název, barva, podkategorie, pořadí, mazání), vlastní pole, přejmenování sekcí, termíny, motiv (auto/světlý/tmavý), smazání všech dat. |
+| **Nastavení** | Šifrovaná synchronizace, záloha a obnovení, úložiště a kontrola integrity, archiv, historie aktivit, kategorie (název, barva, podkategorie, pořadí, mazání), vlastní pole, přejmenování sekcí, termíny, motiv (auto/světlý/tmavý), smazání všech dat. |
 
 ### Společné pro všechny záznamy
 Přidání · detail · úprava všech údajů · okamžité uložení do databáze · duplikování · archivace (s možností „Zpět“) · trvalé smazání s potvrzením · přílohy (přidání, otevření, stažení, přejmenování, odebrání, přetažení myší, fotoaparát) · vyhledávání (bez ohledu na diakritiku) · filtrování · řazení · globální vyhledávání (⌘K) · validace formulářů · koncept rozepsaného formuláře se ukládá automaticky.
@@ -106,7 +107,8 @@ Doporučení: zálohujte alespoň jednou měsíčně; aplikace na přehledu při
 
 ## Známé limity
 
-- **Žádná automatická synchronizace přes iCloud.** Webová aplikace nemá přístup ke CloudKit; přenos mezi zařízeními se provádí ručně zálohou a obnovou. (Možné budoucí řešení bez placených služeb: sdílená složka s výběrem souboru přes File System Access API – v Safari zatím nepodporováno.)
+- **Žádná synchronizace přes iCloud.** Webová aplikace nemá přístup ke CloudKit. Mezi zařízeními lze data přenášet šifrovanou synchronizací (vlastní služba Supabase, bezplatný tarif) nebo ručně zálohou a obnovou.
+- Bezplatný projekt Supabase se po delší nečinnosti (cca týden bez použití) uspí; probudí se v administraci Supabase. Data v zařízeních tím nejsou dotčena.
 - **Jedna databáze na zařízení a prohlížeč.** Data v Safari a v nainstalované aplikaci na ploše jsou na iOS oddělená.
 - **Velikost úložiště** závisí na prohlížeči (obvykle stovky MB až jednotky GB). Fotografie větší než 1,5 MB se při uložení zmenší (max. 2560 px, JPEG). Limit jednoho souboru je 50 MB.
 - **Velké zálohy** se vytvářejí v paměti – u stovek MB příloh může být export na starších iPhonech pomalý; lze použít zálohu bez příloh + občasnou plnou zálohu.
@@ -124,7 +126,9 @@ Doporučení: zálohujte alespoň jednou měsíčně; aplikace na přehledu při
 
 ## Soukromí
 
-Repozitář obsahuje pouze zdrojový kód. Rodinná data, zálohy ani databáze se nikdy nenahrávají na GitHub (viz `.gitignore`) – existují pouze v zařízení uživatele a v jeho zálohách.
+Repozitář obsahuje pouze zdrojový kód. Rodinná data, zálohy ani databáze se nikdy nenahrávají na GitHub (viz `.gitignore`) – existují pouze v zařízení uživatele, v jeho zálohách a (pokud ji zapne) šifrovaně v synchronizační službě.
+
+**Synchronizace** (`src/sync/`): z e-mailu a hesla se v zařízení odvodí (PBKDF2 310 000 iterací → HKDF) přihlašovací tajemství a samostatný klíč AES-GCM 256. Server dostane jen přihlašovací tajemství, nikdy heslo ani šifrovací klíč. Každý záznam i příloha se šifruje před odesláním; tabulka na serveru je navíc chráněna Row Level Security. Zapomenuté heslo nelze obnovit. V kódu je jen veřejná adresa služby a veřejný („publishable“) klíč. Historie aktivit a datum poslední zálohy se nesynchronizují. Konflikty: vyhrává novější změna; nové zařízení se se serverem vždy jen sloučí a pojistka brání hromadnému mazání.
 
 Online služby používá jen Cestování, a to pouze s názvem nebo souřadnicemi místa (žádná osobní data):
 vyhledávání měst a počasí – Open-Meteo, vyhledávání ulic, adres a hotelů – Photon (komoot, nad OpenStreetMap), trasa autem – veřejný server OSRM, mapové podklady – OpenStreetMap.
